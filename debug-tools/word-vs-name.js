@@ -154,8 +154,8 @@ const DOMAIN = ['math', 'science', 'reading', 'writing', 'history', 'bible', 'ar
   'percent', 'total', 'list'];
 // What teachers say about practice and skills. Taken from the portal's own
 // labels and the progress screens' vocabulary, not from anybody's name.
-const PRACTICE = ['practice', 'practise', 'practiced', 'practised', 'practicing',
-  'practising', 'mastered', 'mastery', 'master', 'stuck', 'struggling', 'fading',
+const PRACTICE = ['practice', 'practice', 'practiced', 'practiced', 'practicing',
+  'practicing', 'mastered', 'mastery', 'master', 'stuck', 'struggling', 'fading',
   'inactive', 'active', 'dojo', 'game', 'games', 'played', 'playing', 'finished',
   'done', 'completed', 'started', 'results', 'help', 'maths'];
 

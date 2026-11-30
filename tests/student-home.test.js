@@ -95,7 +95,7 @@ const NEXT = [
   { rank: 3, kind: 'game', title: 'Mathletics practice', detail: 'Goal: 70% and 10 minutes', due_at: at(9), homework_id: 'h-1', overdue: false },
   { rank: 3, kind: 'skill', title: 'Fractions push', detail: 'Goal: Fractions to 80%', due_at: null, homework_id: 'h-2' },
   { rank: 4, kind: 'stuck', title: 'Long Division', detail: 'Math · 41% after 6 tries', subject: 'Math', skill: 'Long Division' },
-  { rank: 5, kind: 'fading', title: 'Parts of Speech', detail: 'Reading · last practised Aug 20', subject: 'Reading', skill: 'Parts of Speech' },
+  { rank: 5, kind: 'fading', title: 'Parts of Speech', detail: 'Reading · last practiced Aug 20', subject: 'Reading', skill: 'Parts of Speech' },
   { rank: 6, kind: 'due_later', title: 'Map quiz', detail: 'Geography', due_at: at(12), assignment_id: 'a-3', class_id: 'c-geo' }
 ];
 
@@ -107,8 +107,8 @@ check('due later -> open that assignment', act('due_later').href, '/portal/?go=a
 check('game assignment -> play it through the portal (the portal runs the clock)', [act('game').label, act('game').href],
   ['Play', '/portal/?go=homework&id=h-1']);
 check('skill assignment -> its homework link', act('skill').href, '/portal/?go=homework&id=h-2');
-check('stuck skill -> practise on this site, by subject', [act('stuck').label, act('stuck').practice, act('stuck').href],
-  ['Practise', 'Math', undefined]);
+check('stuck skill -> practice on this site, by subject', [act('stuck').label, act('stuck').practice, act('stuck').href],
+  ['Practice', 'Math', undefined]);
 check('fading skill -> refresh on this site, by subject', [act('fading').label, act('fading').practice], ['Refresh', 'Reading']);
 check('an unknown kind still goes somewhere', portal.homeNextAction({ kind: 'mystery' }).href, '/portal/');
 check('an assignment item missing its ids falls back to the portal, not a broken link',
@@ -122,7 +122,7 @@ ok('says how many more are waiting', text(nextHtml).includes('and 2 more after t
 ok('overdue work says how overdue', text(nextHtml).includes('2 days overdue'));
 ok('tomorrow says tomorrow', text(nextHtml).includes('due tomorrow'));
 ok('the game row links to its homework', nextHtml.includes('href="/portal/?go=homework&amp;id=h-1"'));
-ok('the stuck row is a practise button carrying its subject', nextHtml.includes('data-home-practice="Math"'));
+ok('the stuck row is a practice button carrying its subject', nextHtml.includes('data-home-practice="Math"'));
 ok('a row with no due date shows no due label', !/Fractions push[\s\S]*?due /.test(text(nextHtml).split('Long Division')[0]));
 
 const evil = portal.homeRenderNext([{ kind: 'missing', title: '<img src=x onerror=alert(1)>', detail: '"><b>', assignment_id: 'a', class_id: 'c' }], NOW);
@@ -207,7 +207,7 @@ ok('accuracy this week vs last: 75% down from 90%', /75% ↓ accuracy last 90%/.
 ok('sessions up from last week', /4 ↑ sessions last 2/.test(pt));
 ok('no questions this week -> accuracy "–", not 0%', /– accuracy last 70%/.test(pt));
 ok('assigned practice links to its homework', practiceHtml.includes('/portal/?go=homework&amp;id=h-1'));
-ok('a skill assignment says Practise, a game says Play', pt.includes('Practise') && pt.includes('Play'));
+ok('a skill assignment says Practice, a game says Play', pt.includes('Practice') && pt.includes('Play'));
 ok('finished recently is listed with its score', pt.includes('Finished recently') && pt.includes('Score 82%'));
 const quiet = text(portal.homeRenderPractice({ week: [], practice: [], practice_done: [] }, NOW));
 ok('no practice -> says so', quiet.includes('No practice this week or last'));
@@ -229,8 +229,8 @@ const st = text(skillsHtml);
 ok('mastered this quarter, in all, and in progress', /4 Mastered this quarter 14 Mastered in all 4 In progress/.test(st));
 ok('totals by subject with friendly names', st.includes('Life Skills 2 mastered · 1 in progress'));
 ok('a stuck skill says why, in words', st.includes('stuck: 41% after 6 tries'));
-ok('a fading skill says it needs a refresh', st.includes('needs a refresh: last practised'));
-ok('each needs-attention skill has a practise button by subject',
+ok('a fading skill says it needs a refresh', st.includes('needs a refresh: last practiced'));
+ok('each needs-attention skill has a practice button by subject',
   skillsHtml.includes('data-home-practice="Math"') && skillsHtml.includes('data-home-practice="Reading"'));
 ok('and names where it will open', st.includes('in 🥋 Math Dojo') && st.includes('in ✒️ English Lyceum'));
 ok('recently mastered is listed', st.includes('Equivalent Fractions'));

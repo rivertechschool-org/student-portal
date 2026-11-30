@@ -2,7 +2,7 @@
 //
 // One row per student from rt_class_vocab: the level they are on and where the
 // Assessment placed them, words mastered of words met, levels passed, words due
-// for review, when they last practised, and the words they miss most. A student
+// for review, when they last practiced, and the words they miss most. A student
 // who has never opened Word Lab says so rather than showing a row of zeros that
 // reads like a student who tried and learned nothing.
 //
@@ -48,7 +48,7 @@ ok('level and placement', /Gr 6 · L3/.test(text) && /placed Gr 5/.test(text));
 ok('Kindergarten reads as K', /K · L1/.test(text) && /placed K/.test(text));
 ok('mastered of met, and levels passed', /18 \/ 40/.test(text) && /2 levels passed/.test(text) && /0 levels passed/.test(text));
 ok('words due are highlighted', /color: var\(--warning, #e67e22\); font-weight: 600;">5</.test(out));
-ok('last practised in days', /yesterday/.test(text) && /today/.test(text));
+ok('last practiced in days', /yesterday/.test(text) && /today/.test(text));
 ok('the words to work on', /scrutinize, ambiguous/.test(text));
 ok('a student who never started says so', /Cy Moss Not started Word Lab/.test(text));
 ok('names are escaped', !/<b>Rook<\/b>/.test(out) && /&lt;b&gt;Rook/.test(out));

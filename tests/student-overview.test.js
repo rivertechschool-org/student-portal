@@ -10,7 +10,7 @@
 //   3. The practice list said "Score 70%+" and hid the play-time half of the
 //      goal and any progress.
 //   4. Finished practice vanished from Home.
-//   5. The skill-mastery modal said "practise in the Skill Tree" and had no way
+//   5. The skill-mastery modal said "practice in the Skill Tree" and had no way
 //      to get there.
 //   6. The GPA and strikes cards looked the pupil up by LOGIN id; their rows
 //      are keyed by PROFILE id, which differs for roster-created pupils.
@@ -331,8 +331,8 @@ const atLocal = (days, hour = 12) => { const d = new Date(Date.now() + days * DA
     app2.auth.supabase = fakeSupabase(T);
     await app2.launchHomeworkAssignment('h2');
     const sm = app2.modals.find(x => x.id === 'skill-practice');
-    ok('the modal has a Practise button', sm && /id="skill-practice-open"/.test(sm.content));
-    ok('  naming the place', /Practise in Math Dojo/.test(sm.content));
+    ok('the modal has a Practice button', sm && /id="skill-practice-open"/.test(sm.content));
+    ok('  naming the place', /Practice in Math Dojo/.test(sm.content));
     ok('  that opens the practice', /app\.openSkillPractice\(app\._skillPracticeTarget\?\.subject, app\._skillPracticeTarget\?\.skill\)/.test(sm.content));
     check('  for this skill, carried outside the attribute', app2._skillPracticeTarget, { subject: 'Math', skill: "Ines's Fractions" });
     ok('  and the toast that only repeated the text is gone', !app2.calls.some(c => c[0] === 'notify'));
@@ -461,7 +461,7 @@ const atLocal = (days, hour = 12) => { const d = new Date(Date.now() + days * DA
       { rank: 3, kind: 'game', title: 'Warm-up', detail: 'Goal: 70% and 10 minutes', due_at: atLocal(2), homework_id: 'h1' },
       { rank: 3, kind: 'skill', title: 'Fractions goal', detail: 'Goal: Fractions to 80%', due_at: atLocal(5), homework_id: 'h2' },
       { rank: 4, kind: 'stuck', title: 'Colour Mixing', detail: 'Creative · 42% after 7 tries', subject: 'Creative', skill: 'Colour Mixing' },
-      { rank: 5, kind: 'fading', title: 'Place Value', detail: 'Math · last practised Aug 22', subject: 'Math', skill: 'Place Value' },
+      { rank: 5, kind: 'fading', title: 'Place Value', detail: 'Math · last practiced Aug 22', subject: 'Math', skill: 'Place Value' },
       { rank: 6, kind: 'due_later', title: 'Cell diagram', detail: 'Invented Life Science', due_at: atLocal(4), assignment_id: 'a5' },
     ];
     const ov = { next, quarter: { name: 'Q1' }, attendance: { days: 10, absent: 1, late: 0, absent_excused: 0, left_early: 0 },
@@ -478,7 +478,7 @@ const atLocal = (days, hour = 12) => { const d = new Date(Date.now() + days * DA
     ok('titles escaped', out.includes('Leaf &lt;sketch&gt;'));
     ok('attendance line under it', text.includes('Attendance this quarter (Q1): In school 9 of 10 days · 1 absent'), text);
     check('the buttons', (out.match(/onclick="app\.doNextItem\(\d\)">[^<]+/g) || []).map(s => s.replace(/.*>/, '')),
-      ['📝 Hand in', '📝 Open', '🎮 Play', '📖 Practise', '💪 Practise']);
+      ['📝 Hand in', '📝 Open', '🎮 Play', '📖 Practice', '💪 Practice']);
 
     // Each button goes through the handler its twin below uses.
     const calls = [];
@@ -547,7 +547,7 @@ const atLocal = (days, hour = 12) => { const d = new Date(Date.now() + days * DA
       ['finished recently', 'Mathspire climb Scored 82% · 12 min played'],
       ['skill totals in plain subjects', 'Art: 2 mastered, 1 being worked on'],
       ['mastered this quarter, singular', '1 new skill mastered this quarter'],
-      ['fading, subject in plain words', 'Main Idea English · mastered, last practised'],
+      ['fading, subject in plain words', 'Main Idea English · mastered, last practiced'],
       ['recently mastered', 'Place Value Math · mastered'],
       ['attendance', 'In school 41 of 44 days · 2 late · 3 absent (1 excused)'],
       ['recent days, as a local date', 'Recent: Sep 30: Absent (excused)'],

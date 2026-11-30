@@ -15,7 +15,7 @@
 //   * every Practice answer is recorded; a right answer moves a word up only when
 //     it is due, a wrong one brings it back for review
 //   * passing an Evaluation (80%) saves the pass and moves the student up a level;
-//     failing one saves nothing and names the words to practise
+//     failing one saves nothing and names the words to practice
 //   * flashcards record what the student says they knew
 //   * reloading the page brings the progress back from the database
 
@@ -167,7 +167,7 @@ await g.evaluate(() => WordLab.startEvaluation());
 await wait(300);
 await playSession(() => false);
 ok('failing saves no pass', !(await rpc()).some(c => c.fn === 'rt_vocab_pass_level'));
-ok('  and names words to practise', /Practise these/.test(await g.textContent('#wl-results')));
+ok('  and names words to practice', /Practice these/.test(await g.textContent('#wl-results')));
 
 await g.evaluate(() => WordLab.startEvaluation());
 await wait(300);

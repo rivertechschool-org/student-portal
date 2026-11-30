@@ -5,7 +5,7 @@
 // the ones where a wrong answer reads as a right one:
 //
 //   * A FILTER MUST SAY WHO IT MEANS. "Not active this week" includes the
-//     student who has never practised - leaving them out is how the one child
+//     student who has never practiced - leaving them out is how the one child
 //     who most needs chasing disappears from the list.
 //   * AN UNMEASURED STUDENT IS NOT THE WORST ONE. No questions this week is
 //     no accuracy, not 0%, and sorts last whichever way the column runs.
@@ -84,7 +84,7 @@ const STUDENTS = [
   S('s1', 'Mara', 'Okonkwo', { last_active: ago(0, 1), sessions_7d: 4, questions_7d: 100, correct_7d: 90, mastered: 5 }),
   S('s2', 'Mara', 'Ozturk', { last_active: ago(3), sessions_7d: 2, questions_7d: 40, correct_7d: 18, stuck: 2, homework_overdue: 1 }),
   S('s3', 'Theo', 'Bell', { last_active: ago(8), fading: 1 }),
-  S('s4', 'Juno', 'Park', {}),                                    // never practised
+  S('s4', 'Juno', 'Park', {}),                                    // never practiced
   S('s5', 'Sol', 'Reyes', { last_active: ago(6, 20), sessions_7d: 1, questions_7d: 0 }),
 ];
 
@@ -131,7 +131,7 @@ const page = (cp) => app._classProgressHtml(cp, NOW);
 let out = page(CP());
 ok('chips carry their counts (Stuck 1)', out.includes(`setClassProgressFilter('stuck')">Stuck <span class="cp-chip-n">1</span>`));
 ok('the picker labels Creative as Art (Art Studio)', out.includes('>Art (Art Studio) (1)</option>'));
-ok('the definitions are on screen', out.includes('practised 4 or more times, and still under 60'));
+ok('the definitions are on screen', out.includes('practiced 4 or more times, and still under 60'));
 ok('there is no Students tab any more', !out.includes("setClassProgressTab('students')") && out.includes("setClassProgressTab('overview')"));
 ok('the Overview waits for its data, then draws from what is held',
   page(CP({ tab: 'overview' })).includes('Loading overview') &&
@@ -145,17 +145,17 @@ const OV = (over = {}) => CP(Object.assign({ tab: 'overview', overviewReady: tru
 ok('Stuck with nobody stuck says good news, for the subject',
   page(OV({ filter: 'stuck', data: { subjects: [], students: [STUDENTS[0]], skills: [] } })).includes('Nobody is stuck in Math.'));
 ok('Not active with everyone active says so',
-  page(OV({ filter: 'inactive', data: { subjects: [], students: [STUDENTS[0]], skills: [] } })).includes('Everyone has practised in the last 7 days.'));
+  page(OV({ filter: 'inactive', data: { subjects: [], students: [STUDENTS[0]], skills: [] } })).includes('Everyone has practiced in the last 7 days.'));
 {
   const ov = page(OV());
   check('Overview: one row per student', (ov.match(/<tr onclick=/g) || []).length, 5);
   ok('  carries this week: last active, accuracy, overdue', ov.includes('>Last active') && ov.includes('>This week') && ov.includes('>Overdue'));
-  ok('  a student who never practised is flagged not active', ov.includes('cp-warn" title="The latest practice we have a record of">never'));
+  ok('  a student who never practiced is flagged not active', ov.includes('cp-warn" title="The latest practice we have a record of">never'));
   const stuckOnly = page(OV({ filter: 'stuck' }));
   check('  the Stuck chip filters the Overview to the stuck student', (stuckOnly.match(/<tr onclick=/g) || []).length, 1);
   const byLast = app._classOverviewFromState(OV({ sortKey: 'lastActive', sortDir: -1 }), NOW);
   const order = [...byLast.matchAll(/openStudentHubSkills\('(s\d)'/g)].map(m => m[1]).filter((v, i, a) => a.indexOf(v) === i);
-  check('  sorting by last active puts the most recent first, never-practised last', order[0], 's1');
+  check('  sorting by last active puts the most recent first, never-practiced last', order[0], 's1');
   ok('  every column header sorts', ['lastActive', 'accuracy', 'overdue', 'grade', 'attendance', 'notes', 'level', 'core']
     .every(k => byLast.includes(`sortClassProgress('${k}')`)));
 }

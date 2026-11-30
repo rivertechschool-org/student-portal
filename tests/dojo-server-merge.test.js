@@ -43,10 +43,10 @@ let s = run({ 'zz Long Division': { state: 'in_progress', last_practiced: t } },
             { 'zz Long Division': { state: 'mastered', last_practiced: t, mastery_score: 100 } });
 ok('a skill restored on the server shows as mastered though the dates are equal', s['zz Long Division'].state === 'mastered', s);
 
-// Mastered on another device, practised later here.
+// Mastered on another device, practiced later here.
 s = run({ 'zz Perimeter': { state: 'in_progress', last_practiced: '2026-11-01T00:00:00Z' } },
         { 'zz Perimeter': { state: 'mastered', last_practiced: '2026-10-30T00:00:00Z' } });
-ok('  and when this device practised it later', s['zz Perimeter'].state === 'mastered', s);
+ok('  and when this device practiced it later', s['zz Perimeter'].state === 'mastered', s);
 
 // A newer server copy still applies as before.
 s = run({ 'zz Area': { state: 'available', last_practiced: '2026-10-01T00:00:00Z' } },

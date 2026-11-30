@@ -105,7 +105,7 @@ def journey_shared_device(page):
     a_updates = msgs(page, 'DOJO_SKILL_DATA_UPDATED')
     check('every Dojo map A sends is tagged with her id',
           a_updates and all(u.get('owner') == 'prof-ines-demo' for u in a_updates), a_updates)
-    # Ines practises: a real session through the Dojo's own tracking code.
+    # Ines practices: a real session through the Dojo's own tracking code.
     frame.evaluate("""() => { startSessionTracking('testing');
         recordQuestionResult('Number Bonds', 1, true, 1200);
         recordQuestionResult('Number Bonds', 1, true, 1100);

@@ -2,7 +2,7 @@
 //
 // A teacher asking how a class is doing wants the flags: who is below 70%,
 // who is missing work and on what, what is waiting to be graded, who has
-// stopped practising, who keeps missing the lesson. Riven used to answer with
+// stopped practicing, who keeps missing the lesson. Riven used to answer with
 // an average and an attendance count, and without the word "class" it
 // answered with the roster.
 //
@@ -188,9 +188,9 @@ const ROW = { id: 'rob', name: 'Robotics', subject: 'Science' };
 
   ok('overdue game & skill work: only Bo, twice', /Overdue game & skill work: 1 student/.test(t) && /Rook<\/b> — 2 overdue/.test(t));
 
-  ok('not practised in 7 days: Bo (never) and Cy (12 days)', /Not practised in 7 days: 2 students/.test(t)
-     && /Rook<\/b> — no practice on record/.test(t) && /Cy Moss — last practised/.test(t));
-  ok('  never practised is listed first', t.indexOf('no practice on record') < t.indexOf('Cy Moss — last practised'));
+  ok('not practiced in 7 days: Bo (never) and Cy (12 days)', /Not practiced in 7 days: 2 students/.test(t)
+     && /Rook<\/b> — no practice on record/.test(t) && /Cy Moss — last practiced/.test(t));
+  ok('  never practiced is listed first', t.indexOf('no practice on record') < t.indexOf('Cy Moss — last practiced'));
 
   ok('attendance: Di, 3 absences', /Attendance, last 30 days: 1 student/.test(t) && /Di Fenn — 3 absences/.test(t));
   ok('  one late does not flag Ada', !/Ada Pell — \d+ (absence|late)/.test(t));
@@ -219,7 +219,7 @@ const ROW = { id: 'rob', name: 'Robotics', subject: 'Science' };
     ok('the other sections still answer', /Missing work: 2 students/.test(out3) && /Below 70%/.test(out3));
     ok('  and it says what could not load', /Couldn't load: attendance/.test(out3));
     const out4 = text(await makeApp(world(), { practice: { people: [], failed: 1, lastError: new Error('down') } })._rivenClassBriefing(ROW));
-    ok('practice that failed to load is not "everyone practised"', /Couldn't load: practice/.test(out4) && !/Not practised/.test(out4));
+    ok('practice that failed to load is not "everyone practiced"', /Couldn't load: practice/.test(out4) && !/Not practiced/.test(out4));
   }
 
   console.log('\n== an empty class ==\n');

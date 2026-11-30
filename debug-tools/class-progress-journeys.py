@@ -9,7 +9,7 @@
 #
 # Every name and number below is invented. The roster reproduces shapes,
 # not people: two students who share a first name and a last initial, a
-# surname that is an ordinary word, a student who has never practised.
+# surname that is an ordinary word, a student who has never practiced.
 #
 #   python -m http.server 8782 &        (from the repo root)
 #   python debug-tools/class-progress-journeys.py [screenshot dir]
@@ -251,7 +251,7 @@ def journey(pw, width, height, tag):
     page.wait_for_selector('#cp-cell-history div', timeout=5000)
     page.wait_for_timeout(200)
     detail = page.inner_text('#modal-skill-cell-detail')
-    ok('says it is stuck, and why', 'Stuck: practised 4 or more times and still under 60.' in detail)
+    ok('says it is stuck, and why', 'Stuck: practiced 4 or more times and still under 60.' in detail)
     ok('says how it got there', 'Got here through Dojo practice' in detail)
     hist = page.evaluate("() => [...document.querySelectorAll('#cp-cell-history div')].map(d => d.textContent)")
     check('two history rows, newest first', len(hist), 2)

@@ -64,8 +64,8 @@ const rows = await page.evaluate(({ TRIALS }) => {
     { name: 'knows T3, starts at 6', level: 3, start: 6, holes: () => [] },
     { name: 'T8, 2 holes, start 8', level: 8, start: 8, holes: () => [pickR(leaf(4)), pickR(rooted(5))] },
     { name: 'T6, 4 holes, start 6', level: 6, start: 6, holes: () => [pickR(leaf(1)), pickR(leaf(3)), pickR(rooted(4)), pickR(leaf(5))] },
-    // Has been practising: 40 skills they know were mastered in practice.
-    { name: 'T5, 2 holes, practised', level: 5, start: 5, holes: () => [pickR(leaf(3)), pickR(rooted(4))], practised: 40 },
+    // Has been practicing: 40 skills they know were mastered in practice.
+    { name: 'T5, 2 holes, practiced', level: 5, start: 5, holes: () => [pickR(leaf(3)), pickR(rooted(4))], practiced: 40 },
   ];
   // One sitting: ask until the engine stops. Returns the number asked.
   const sitting = (known, prof, onAsk) => {
@@ -97,18 +97,18 @@ const rows = await page.evaluate(({ TRIALS }) => {
       skillTreeData.skills = {};
       sessionData.bktTouched = new Set();
       // Practice evidence, saved as the sites save it.
-      const practised = new Set();
-      if (prof.practised) {
+      const practiced = new Set();
+      if (prof.practiced) {
         const pool = [...known];
-        while (practised.size < Math.min(prof.practised, pool.length)) practised.add(pool[Math.floor(rnd() * pool.length)]);
+        while (practiced.size < Math.min(prof.practiced, pool.length)) practiced.add(pool[Math.floor(rnd() * pool.length)]);
         const at = new Date(Date.now() - 7 * 864e5).toISOString();
-        for (const id of practised) setMasteryProbability(N[id].t, 0.9, at, 'dojo');
+        for (const id of practiced) setMasteryProbability(N[id].t, 0.9, at, 'dojo');
       }
       state.mode = 'placement'; state.placementPhase = 'initial'; state.testedDomains = {};
       initScores(); state.currentTier = prof.start;
       initDiagnostic(prof.start);
       let askedPractised = 0;
-      const n = sitting(known, prof, node => { if (practised.has(node)) askedPractised++; });
+      const n = sitting(known, prof, node => { if (practiced.has(node)) askedPractised++; });
       (A.askedPractised = A.askedPractised || []).push(askedPractised);
       Math.random = realRandom;
       const d = state.diag;
@@ -175,7 +175,7 @@ console.table(rows.map(({ credited, planted, beltOver, hc, hcCredited, askedPrac
 console.log('THEN HOLE CHECK SITTINGS (15 questions each) until nothing is left to check');
 console.table(rows.map(r => ({ student: r.student, ...r.hc })));
 const pr = rows.find(r => r.askedPractised > 0);
-console.log(pr ? `practised skills asked again in the Belt Test: ${pr.askedPractised} (${pr.student})` : 'practised skills asked again in the Belt Test: none');
+console.log(pr ? `practiced skills asked again in the Belt Test: ${pr.askedPractised} (${pr.student})` : 'practiced skills asked again in the Belt Test: none');
 const problems = [];
 for (const r of rows) {
   if (r.planted && r.credited / r.planted > 0.1) problems.push(`${r.student}: ${r.credited}/${r.planted} planted holes credited as mastered`);

@@ -2,10 +2,10 @@
 # the way they are used, at phone (420px) and desktop width.
 #
 #   STUDENT  Home heading -> "Do this next" (each kind of button: hand in,
-#            play, practise a stuck skill) -> attendance line -> Coming up
+#            play, practice a stuck skill) -> attendance line -> Coming up
 #            (unsubmitted work keeps its urgency, handed-in reads done) ->
 #            game homework progress + "Finished recently" -> skill-mastery
-#            modal's Practise button -> GPA / strikes cards (profile id, not
+#            modal's Practice button -> GPA / strikes cards (profile id, not
 #            login id) -> every deep link (?go=assignment / homework / grades)
 #            -> My Grades "No grades yet" -> "Submitted late".
 #   PARENT   child card -> progress panel -> "Skills & practice".
@@ -140,7 +140,7 @@ BOOT = r"""
       { rank: 3, kind: 'game', title: 'Mathletics warm-up', detail: 'Goal: 70% and 10 minutes', due_at: at(2), homework_id: H1, overdue: false },
       { rank: 3, kind: 'skill', title: "Fractions - Ines's goal", detail: 'Goal: Fractions of a Shape to 80%', due_at: at(5), homework_id: H2, overdue: false },
       { rank: 4, kind: 'stuck', title: 'Long Division', detail: 'Math · 42% after 7 tries', subject: 'Math', skill: 'Long Division' },
-      { rank: 5, kind: 'fading', title: 'Colour Mixing', detail: 'Creative · last practised Aug 22', subject: 'Creative', skill: 'Colour Mixing' },
+      { rank: 5, kind: 'fading', title: 'Colour Mixing', detail: 'Creative · last practiced Aug 22', subject: 'Creative', skill: 'Colour Mixing' },
     ],
   });
 
@@ -298,7 +298,7 @@ def student_journey(pw, width, height, tag):
     print('6. the skill-mastery modal opens the practice')
     page.locator('#game-homework-container .list-item', has_text='Fractions').locator('button').click()
     page.wait_for_selector('#skill-practice-open', timeout=5000)
-    check('button names the place', page.evaluate(TEXT, '#skill-practice-open'), '🥋 Practise in Math Dojo')
+    check('button names the place', page.evaluate(TEXT, '#skill-practice-open'), '🥋 Practice in Math Dojo')
     shot('4-skill-modal')
     page.locator('#skill-practice-open').click()
     page.wait_for_selector('#modal-game-player iframe', timeout=5000)
@@ -383,7 +383,7 @@ def parent_journey(pw, width, height, tag):
         ('  overdue work named as such', 'Overdue work'),
         ('  a stuck skill in plain words', 'Finding this one hard'),
         ('practice this week vs last', 'This week: 3 sessions, 25 min, 40 questions (78% right) · Last week: 1 session, 10 min'),
-        ('  a subject practised only last week', 'English This week: none yet · Last week: 2 sessions, 14 min'),
+        ('  a subject practiced only last week', 'English This week: none yet · Last week: 2 sessions, 14 min'),
         ('assigned practice with progress', 'Best 55% of 70% · 6 of 10 minutes'),
         ('  skill progress', 'Fractions of a Shape: now 45% of 80%'),
         ('finished recently', 'Scored 82% · 12 min played'),

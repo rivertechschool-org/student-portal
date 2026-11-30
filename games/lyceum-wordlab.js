@@ -304,7 +304,7 @@
       <div id="wl-learn-list" class="wl-list"></div>
       <div class="spacer"></div>
       <div class="row">
-        <button class="btn gold" style="flex:1" onclick="WordLab.practiceThisLevel()">🎯 Practise these words</button>
+        <button class="btn gold" style="flex:1" onclick="WordLab.practiceThisLevel()">🎯 Practice these words</button>
         <button class="btn ghost" style="flex:1" id="wl-make-mine" onclick="WordLab.makeMyLevel()">Make this my level</button>
       </div>
     </div>
@@ -701,7 +701,7 @@
   let lockUntil = 0;   // a double-tap must not answer the next question too
 
   function runSession(opts) {
-    if (!opts.items || !opts.items.length) { toast('No words to practise here yet.'); home(); return; }
+    if (!opts.items || !opts.items.length) { toast('No words to practice here yet.'); home(); return; }
     Q = Object.assign({ i: 0, results: [], answered: false }, opts);
     if (Q.summary !== false && typeof SUMMARY !== 'undefined') { try { SUMMARY.begin(); } catch (_) {} }
     show('wl-q');
@@ -927,7 +927,7 @@
     if ((focus === 'mix' || focus === 'meaning') && words.length >= 6) {
       const four = shuffle(words).slice(0, 4);
       items.splice(Math.min(5, items.length), 0, { kind: 'match', words: four, e: four[0] });
-      // those four words are practised in the round; drop their single questions
+      // those four words are practiced in the round; drop their single questions
       for (let i = items.length - 1; i >= 0; i--) if (items[i].kind !== 'match' && four.includes(items[i].e)) items.splice(i, 1);
     }
     runSession({
@@ -1137,7 +1137,7 @@
       if (inHost && (!r || !r.ok)) note += '<div class="wl-note">Your pass could not be saved just now. Take the Evaluation again later to record it.</div>';
     } else {
       const missed = [...new Set(scored.filter(r => !r.right).map(r => r.e.w))];
-      note = `<p>You need ${PASS_PCT}% to pass. Practise these, then try again:</p><div class="chips">${missed.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div>`;
+      note = `<p>You need ${PASS_PCT}% to pass. Practice these, then try again:</p><div class="chips">${missed.map(w => `<span class="chip">${esc(w)}</span>`).join('')}</div>`;
     }
     const back = results.filter(r => r.retention);
     if (back.length) note += `<p class="muted" style="margin-top:10px">Memory check on earlier words: ${back.filter(r => r.right).length} of ${back.length} still remembered.</p>`;

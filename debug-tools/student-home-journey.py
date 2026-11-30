@@ -9,7 +9,7 @@ must go somewhere real. Walked in real Chrome against this checkout:
      fading skill, and a class nothing has been marked in yet. Checks the
      order and wording of "Do this next", the links behind its buttons,
      "No grades yet" (never 0.0), week-over-week practice, attendance, the
-     How it works panel - and that a Practise button opens the subject's game.
+     How it works panel - and that a Practice button opens the subject's game.
   2. ALL CAUGHT UP. Nothing to do: Home says so instead of drawing an empty
      card.
   3. THE OVERVIEW FAILS. Home says it could not load, and the RTC card and
@@ -138,7 +138,7 @@ BUSY = {
          'due_at': iso(5), 'homework_id': 'h-frac', 'overdue': False},
         {'rank': 4, 'kind': 'stuck', 'title': 'Long Division', 'detail': 'Math · 41% after 6 tries',
          'subject': 'Math', 'skill': 'Long Division'},
-        {'rank': 5, 'kind': 'fading', 'title': 'Parts of Speech', 'detail': 'Reading · last practised Aug 18',
+        {'rank': 5, 'kind': 'fading', 'title': 'Parts of Speech', 'detail': 'Reading · last practiced Aug 18',
          'subject': 'Reading', 'skill': 'Parts of Speech'},
     ],
 }
@@ -293,11 +293,11 @@ def journey_busy(ctx, tag):
           page.evaluate('() => [document.documentElement.scrollWidth, window.innerWidth]'))
     page.screenshot(path=os.path.join(OUT, f'home-busy-{tag}.png'), full_page=True)
 
-    # The stuck skill's Practise button opens Math Dojo on this site.
+    # The stuck skill's Practice button opens Math Dojo on this site.
     page.locator('#home-skills [data-home-practice="Math"]').first.click()
     page.wait_for_timeout(500)
     src = page.get_attribute('#game-iframe', 'src') or ''
-    check(f'[{tag}] Practise on a stuck Math skill opens Math Dojo',
+    check(f'[{tag}] Practice on a stuck Math skill opens Math Dojo',
           page.is_visible('#games-section') and 'games/math-dojo.html' in src and 'userId=prof-wren-demo' in src, src)
     check(f'[{tag}] no page errors', not errors, errors)
     page.close()

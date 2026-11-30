@@ -2,7 +2,7 @@
 #
 # Opens the real portal page in a browser, signs in as a teacher against a
 # stubbed database, opens Riven from the launcher, and TYPES the questions a
-# teacher asks - "what is X stuck on", "who hasn't practised this week", "how
+# teacher asks - "what is X stuck on", "who hasn't practiced this week", "how
 # did Math do on ..." - into the box, pressing Enter like a person. Then it
 # reads the answer bubble Riven drew and checks it says the right thing.
 #
@@ -135,8 +135,8 @@ LAST_ANSWER_JS = """() => { const b = [...document.querySelectorAll('#terminal-o
 JOURNEY = [
     ('what is Masterson stuck on in maths',
      ['Masterson Stucky is stuck on 1 skill in Math', 'Long Division — 42% after 7 practices'], ['Main Idea']),
-    ("who hasn't practised this week",
-     ['2 of 5 students', 'Marlowe Brook — no practice on record', 'Gamelin Dorjo — last practised 10 days ago'], ['Fadia']),
+    ("who hasn't practiced this week",
+     ['2 of 5 students', 'Marlowe Brook — no practice on record', 'Gamelin Dorjo — last practiced 10 days ago'], ['Fadia']),
     ("who hasn't played math dojo this week",
      ['Math Dojo is counted as Math skill practice', 'Marlowe Brook'], []),
     ('who is stuck',
@@ -157,7 +157,7 @@ JOURNEY = [
      ['Overdue', 'Done · 88%', '1 overdue · 1 finished in the last 2 weeks',
       'Multiplication Facts Due ' + _due(2)], []),
     ('briefing',
-     ['3 students are stuck', 'Overdue game/skill work: Multiplication Facts — 2 students'], ["haven't practised in 7 days"]),
+     ['3 students are stuck', 'Overdue game/skill work: Multiplication Facts — 2 students'], ["haven't practiced in 7 days"]),
 ]
 
 

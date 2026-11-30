@@ -9,7 +9,7 @@
 #   - there is no clock: an answer after a long wait still counts as right
 #   - a missed card comes back later in the deck; a right one leaves it
 #   - Show answer counts as a miss
-#   - results name the cards to practise again
+#   - results name the cards to practice again
 #   - flashcards never touch the timed medal record, but do change "weakest"
 #   - picking by hand: one square, a whole times table, beyond the range
 #   - on a phone the page does not scroll sideways
@@ -106,7 +106,7 @@ with sync_playwright() as p:
         pg.click('#flash-next')
     ok('clearing the deck shows the results', pg.is_visible('#flash-results'))
     res = pg.inner_text('#flash-summary')
-    ok('results name the cards to practise again', '3 × 4' in res and revealed.replace('x', ' × ') in res, res.replace('\n', ' ')[:160])
+    ok('results name the cards to practice again', '3 × 4' in res and revealed.replace('x', ' × ') in res, res.replace('\n', ' ')[:160])
     ok('  10 cards tried, 8 right first time', '10\nCards tried' in res and '8\nRight first time' in res, res.replace('\n', ' ')[:120])
 
     print('\n== the medal record is untouched; "weakest" learns ==')

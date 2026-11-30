@@ -18,7 +18,7 @@
 //   - the new procedural kinds compute the right answer, and only one option
 //     is right
 //   - options that were a second right answer are gone
-//   - each lesson now carries the step that teaches what is practised
+//   - each lesson now carries the step that teaches what is practiced
 //
 // Run: node tests/dojo-taught-gaps-b.test.js
 
@@ -242,7 +242,7 @@ const num = v => Number(v);
     after.some(q => /7π\/6|5π\/4|11π\/6|2π\/3/.test(q.question)));
 }
 
-// ---- every lesson now teaches what is practised -------------------------------------
+// ---- every lesson now teaches what is practiced -------------------------------------
 function steps(tier, skill, subId) {
   const l = lessons[tier][skill]();
   const body = subId ? l.subSkills.find(s => s.id === subId) : l;

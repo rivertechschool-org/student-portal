@@ -120,16 +120,16 @@ for (const d of dupSub) {
 
 // --- 4. lesson and practice out of step ----------------------------------
 // Not a duplicate, but the same class of problem: a skill that exists in one
-// table and not the other is taught with nothing to practise, or practised
+// table and not the other is taught with nothing to practice, or practiced
 // with nothing teaching it.
 const lessonNames = new Set([...defs.keys()].filter((k) => k.startsWith('lessons\u0000')).map((k) => k.split('\u0000')[1]));
 const genNames = new Set([...defs.keys()].filter((k) => k.startsWith('generators\u0000')).map((k) => k.split('\u0000')[1]));
 const noGen = [...lessonNames].filter((n) => !genNames.has(n)).sort();
 const noLesson = [...genNames].filter((n) => !lessonNames.has(n)).sort();
 
-say(`\n  Taught but never practised (lesson, no generator): ${noGen.length}`);
+say(`\n  Taught but never practiced (lesson, no generator): ${noGen.length}`);
 for (const n of noGen) say(`      ${n}`);
-say(`  Practised but never taught (generator, no lesson): ${noLesson.length}`);
+say(`  Practiced but never taught (generator, no lesson): ${noLesson.length}`);
 for (const n of noLesson) say(`      ${n}`);
 
 say(`\n  ${defs.size} distinct skills, ${[...defs.values()].reduce((a, b) => a + b.length, 0)} definitions`);

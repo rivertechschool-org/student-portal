@@ -165,7 +165,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
     check('"PE" is Physical', subj('who is stuck in pe'), 'Physical');
     check('"life skills" is LifeSkills', subj('stuck in life skills'), 'LifeSkills');
     check('"his skills" is no subject at all', subj('how is x doing on his skills'), null);
-    check('"pe" inside a word is not PE', subj('who hasnt practised as expected'), null);
+    check('"pe" inside a word is not PE', subj('who hasnt practiced as expected'), null);
     const dojo = app._rivenPracticeSubject("who hasn't played math dojo this week");
     check('Math Dojo is Math practice, and is named as the game', [dojo.stored[0], dojo.game], ['Math', 'Math Dojo']);
   }
@@ -175,7 +175,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
   {
     const app = makeApp();
     const w = (t) => app._rivenPracticeWindow(t, 7).days;
-    check('"this week" is 7 days', w("who hasn't practised this week"), 7);
+    check('"this week" is 7 days', w("who hasn't practiced this week"), 7);
     check('"in 10 days" is 10', w('who hasnt practiced in 10 days'), 10);
     check('"2 weeks" is 14', w('in the last 2 weeks'), 14);
     check('"this month" is 30', w('this month'), 30);
@@ -189,8 +189,8 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
     ok('...and not "Long Division"', !app._rivenSkillMatches('Long Division', ph));
   }
 
-  // ── who hasn't practised ───────────────────────────────────────────────
-  console.log("\n== who hasn't practised ==\n");
+  // ── who hasn't practiced ───────────────────────────────────────────────
+  console.log("\n== who hasn't practiced ==\n");
   {
     const app = makeApp({ overview: { since: dateAgo(7), students: [
       ov(S.stucky, { last_active: null }),
@@ -198,18 +198,18 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
       ov(S.player, { last_active: ago(2), sessions_7d: 3 }),
       ov(S.brook, { last_active: ago(0.2), sessions_7d: 5 }),
     ] } });
-    await app.terminalPracticeInactive({ normalized: "who hasn't practised this week" });
+    await app.terminalPracticeInactive({ normalized: "who hasn't practiced this week" });
     const t = text(last(app));
     check('asked the overview for a 7-day window', app.rpc[0], ['rt_teacher_progress_overview', { p_days: 7 }]);
     ok('says 2 of 4', /2 of 4 students/.test(t));
-    ok('names the one who never practised, and says so', /Masterson Stucky — no practice on record/.test(t));
-    ok('names the one quiet for 10 days', /Gamelin Dorjo — last practised 10 days ago/.test(t));
-    ok('never-practised is listed first', t.indexOf('Masterson') < t.indexOf('Gamelin'));
-    ok('leaves out the ones who practised', !/Fadia|Marlowe/.test(t));
+    ok('names the one who never practiced, and says so', /Masterson Stucky — no practice on record/.test(t));
+    ok('names the one quiet for 10 days', /Gamelin Dorjo — last practiced 10 days ago/.test(t));
+    ok('never-practiced is listed first', t.indexOf('Masterson') < t.indexOf('Gamelin'));
+    ok('leaves out the ones who practiced', !/Fadia|Marlowe/.test(t));
     ok('offers the class progress screen', /showClassProgress\('c1'\)/.test(last(app)));
   }
   {
-    // Practising Bible yesterday does not answer "who hasn't practised Math".
+    // Practicing Bible yesterday does not answer "who hasn't practiced Math".
     const app = makeApp({ classProgress: {
       c1: { class: MATH, students: [ov(S.stucky, { last_active: ago(1) }), ov(S.dorjo, { last_active: ago(1) })],
         skills: [
@@ -232,7 +232,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
   {
     const app = makeApp({ overview: { students: [ov(S.brook, { last_active: ago(1) })] } });
     await app.terminalPracticeInactive({ normalized: "who's inactive" });
-    ok('everyone active is said plainly', /Everyone has practised in the last 7 days/.test(text(last(app))));
+    ok('everyone active is said plainly', /Everyone has practiced in the last 7 days/.test(text(last(app))));
   }
 
   // ── who is stuck ───────────────────────────────────────────────────────
@@ -253,7 +253,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
     ok('gives mastery and practices', /Long Division 42% after 7/.test(t));
     ok('a Reading skill is not listed under Math', !/Main Idea/.test(t));
     ok('names the skill that keeps coming up', /Most common: Long Division \(2\)/.test(t));
-    ok('says what stuck means', /practised 4\+ times, still under 60%/.test(t));
+    ok('says what stuck means', /practiced 4\+ times, still under 60%/.test(t));
   }
   {
     const app = makeApp({ overview: stuckOverview });
@@ -264,7 +264,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
   {
     const app = makeApp({ overview: stuckOverview });
     await app.terminalPracticeStuck({ normalized: 'which students are struggling with photosynthesis' });
-    ok('nobody stuck on it is said, with the rule', /Nobody is stuck on “photosynthesis” — that would be a skill practised 4\+ times/.test(text(last(app))));
+    ok('nobody stuck on it is said, with the rule', /Nobody is stuck on “photosynthesis” — that would be a skill practiced 4\+ times/.test(text(last(app))));
   }
   {
     // A named class reads that class, and flag = 'stuck' is the source.
@@ -422,7 +422,7 @@ const ov = (s, extra = {}) => ({ id: s.id, first_name: s.first_name, last_name: 
     ] }, { classIds: new Set(['c1', 'c2']) });
     const t = lines.map(text).join(' | ');
     check('two lines: stuck, overdue', lines.length, 2);
-    ok('no "not practised" count in the briefing (removed 2026-10-26)', !/practised in 7 days/.test(t));
+    ok('no "not practiced" count in the briefing (removed 2026-10-26)', !/practiced in 7 days/.test(t));
     ok("a student outside the asker's classes is left out", !/Marlowe/.test(t));
     ok('stuck: count and the commonest skills', /2 students are stuck — most often on Long Division \(2\), Fractions \(1\)/.test(t));
     ok('overdue work grouped by assignment', /Multiplication Facts — 2 students/.test(t));
