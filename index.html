@@ -1383,25 +1383,16 @@
                     return;
                 }
 
-                // Check if user has a profile
+                // Signed in, but no profile. Sign-up makes the sign-in first and
+                // the profile second; when the second step is refused (2026-11-30:
+                // the address was on another profile) the person is left with a
+                // sign-in and nothing else, and signing up again only says the
+                // address is taken. "Log out and register again" could never
+                // work. So they finish here instead, through the same
+                // create_signup_profile the sign-up form uses, with the same
+                // checks and the same messages when something is in the way.
                 if (!userInfo.hasProfile) {
-                    // Show a message that they need to complete registration
-                    const container = document.querySelector('.content');
-                    if (container) {
-                        container.innerHTML = `
-                            <div class="card" style="max-width: 500px; margin: 50px auto; text-align: center;">
-                                <h2>⚠️ Profile Incomplete</h2>
-                                <p>Your account exists but your profile is missing.</p>
-                                <p>This can happen if registration wasn't completed properly.</p>
-                                <br>
-                                <p>Please contact support or try logging out and registering again.</p>
-                                <br>
-                                <button class="btn btn-primary" onclick="window.portalAuth.logout()">
-                                    Logout and Try Again
-                                </button>
-                            </div>
-                        `;
-                    }
+                    this.showFinishProfileSetup(userInfo.user);
                     return;
                 }
 
@@ -1838,6 +1829,73 @@
                         registerBtn.disabled = false;
                         registerBtn.textContent = 'Register';
                     }
+                }
+            }
+
+            // The "finish setting up" card for a signed-in person with no profile.
+            showFinishProfileSetup(user) {
+                const container = document.querySelector('.content');
+                if (!container) return;
+                const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+                const field = 'width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text);';
+                container.innerHTML = `
+                    <div class="card" style="max-width: 500px; margin: 50px auto;">
+                        <h2 style="text-align: center;">👋 Finish setting up your account</h2>
+                        <p style="text-align: center; color: var(--muted);">
+                            You're signed in as <b>${esc(user?.email || '')}</b>, but your parent account
+                            wasn't finished. Add your name to finish it.
+                        </p>
+                        <form id="finish-profile-form" onsubmit="event.preventDefault(); portal.finishProfileSetup();">
+                            <div class="form-group"><label for="fp-firstname">First Name</label>
+                                <input type="text" id="fp-firstname" required autocomplete="given-name" style="${field}"></div>
+                            <div class="form-group"><label for="fp-lastname">Last Name</label>
+                                <input type="text" id="fp-lastname" required autocomplete="family-name" style="${field}"></div>
+                            <div class="form-group"><label for="fp-username">Username</label>
+                                <input type="text" id="fp-username" required autocomplete="username" style="${field}"></div>
+                            <div id="fp-error" role="alert" style="color: var(--danger, #ff6a6a); margin: 8px 0; display: none;"></div>
+                            <div style="display: flex; gap: 10px; justify-content: space-between; margin-top: 12px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-secondary" onclick="window.portalAuth.logout()">Log out</button>
+                                <button type="submit" class="btn btn-primary" id="fp-submit">Finish setup</button>
+                            </div>
+                        </form>
+                        <p style="font-size: 12px; color: var(--muted); margin-top: 14px;">
+                            Stuck? Contact the school office and they can finish it for you.
+                        </p>
+                    </div>`;
+                document.getElementById('fp-firstname')?.focus();
+            }
+
+            async finishProfileSetup() {
+                const val = (id) => (document.getElementById(id)?.value || '').trim();
+                const firstName = val('fp-firstname'), lastName = val('fp-lastname'), username = val('fp-username');
+                const errEl = document.getElementById('fp-error');
+                const btn = document.getElementById('fp-submit');
+                const fail = (msg) => {
+                    if (errEl) { errEl.textContent = msg; errEl.style.display = 'block'; }
+                    if (btn) { btn.disabled = false; btn.textContent = 'Finish setup'; }
+                };
+                if (!firstName || !lastName || !username) { fail('Please fill in all three.'); return; }
+                if (btn) { if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Finishing…'; }
+                try {
+                    const { data: { user } } = await this.auth.supabase.auth.getUser();
+                    if (!user) { fail('You have been signed out. Please sign in again.'); return; }
+                    const { data, error } = await this.auth.supabase.rpc('create_signup_profile', {
+                        user_id: user.id,
+                        user_email: user.email,
+                        user_username: username,
+                        user_first_name: firstName,
+                        user_last_name: lastName,
+                        user_type: 'parent',
+                        user_grade_level: null,
+                        user_enrollment_type: null
+                    });
+                    if (error) { fail('Could not finish: ' + (error.message || error)); return; }
+                    if (data && data.error) { fail(data.error); return; }
+                    // The office hears about a new parent the same way as at sign-up.
+                    this.notifyAdminsOfNewUser(user.id, firstName, lastName, user.email, 'parent').catch(() => {});
+                    window.location.reload();
+                } catch (e) {
+                    fail('Could not finish: ' + (e.message || e));
                 }
             }
 

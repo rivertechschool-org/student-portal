@@ -6618,3 +6618,11 @@ teacher communication).**
 - **📋 Class Attendance** inside a class now opens the manual register. Asked because opening attendance there to cancel a class matched and saved the day first.
 - The quick-match summary also has a 🚫 Cancel Class button. Cancelling clears the marks the match saved.
 - Test: `tests/class-attendance-entry-points.test.js`.
+
+## 2026-11-30 · Signed in with no profile: finish setting up, instead of a dead end
+
+- **What happened:** a parent's sign-up made their sign-in, but the second step (making the profile) was refused because the address was already on another profile. They saw "Profile Incomplete" on every sign-in, and signing up again said the address was taken. There was no way out from the page.
+- **Fixed for that family:** the other profile's address was corrected in the backend repo (applied with Jordan's OK). They can now sign in and finish.
+- **Fixed for everyone:** "Profile Incomplete" is replaced by a **Finish setting up your account** card (first name, last name, username). It uses the same checks and messages as sign-up, tells the office about the new parent the same way, and reloads into the portal. If something still blocks it, the message says what and points to the office.
+- After they finish, link the parent to their child as usual.
+- Check: `node debug-tools/finish-profile-setup.cjs` (serve on 8780 first).
