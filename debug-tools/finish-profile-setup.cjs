@@ -61,7 +61,41 @@ const assert=require('node:assert/strict');
     await page.waitForFunction(()=>window.reloaded===1);
     assert.equal(await page.evaluate(()=>window.notified),true,'the office hears about the new parent');
 
+    // ---- Sign-up checks the address and username before creating anything ----
+    // A fresh page: the card above replaced the sign-in and sign-up forms.
+    await page.goto(process.env.PORTAL_URL || 'http://localhost:8780/index.html');
+    await page.waitForFunction(()=>window.portal?.auth && document.getElementById('reg-email'));
+    const register=async(answers)=>page.evaluate(async(answers)=>{
+      const p=window.portal;window.made=[];window.notes=[];
+      p.auth.supabase={
+        rpc:async(name,args)=>{window.made.push(name);
+          if(name==='signup_email_status')return {data:answers.email,error:null};
+          if(name==='signup_username_status')return {data:answers.user,error:null};
+          return {data:{success:true},error:null};},
+        auth:{signUp:async()=>{window.made.push('signUp');return {data:{user:{id:'u-new',identities:[{}]}},error:null};}},
+      };
+      window.PortalUI.showNotification=(m,t)=>window.notes.push({m,t});
+      p.showRegisterForm();
+      const set=(id,v)=>{document.getElementById(id).value=v;};
+      set('reg-email','gale@example.test');set('reg-password','longenough1');set('reg-password-confirm','longenough1');
+      set('reg-username','gpike');set('reg-firstname','Gale');set('reg-lastname','Pike');
+      await p.handleRegister({preventDefault(){}});
+      return {made:window.made,notes:window.notes,loginEmail:document.getElementById('email')?.value};
+    },answers);
+    let r=await register({email:'account',user:'available'});
+    assert(!r.made.includes('signUp'),'an existing account: nothing is created');
+    assert.match(r.notes[0].m,/already has an account/);
+    assert.equal(r.loginEmail,'gale@example.test','and they are taken to sign in, address filled in');
+    r=await register({email:'no_login',user:'available'});
+    assert(!r.made.includes('signUp'));
+    assert.match(r.notes[0].m,/Ask the office/);
+    r=await register({email:'available',user:'taken'});
+    assert(!r.made.includes('signUp'),'a taken username: nothing is created');
+    assert.match(r.notes[0].m,/username is already taken/);
+    r=await register({email:'available',user:'available'});
+    assert.deepEqual(r.made.filter(n=>n!=='signup_email_status'&&n!=='signup_username_status'),['signUp','create_signup_profile'],'both free: sign-up goes ahead');
+
     assert.deepEqual(errors,[]);
-    console.log('Finish profile setup: card, refusal in its own words, retry, success - all passed.');
+    console.log('Finish profile setup: card, refusal in its own words, retry, success; sign-up checks email and username first (account, no sign-in, taken, free) - all passed.');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

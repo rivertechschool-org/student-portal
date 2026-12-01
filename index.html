@@ -1757,6 +1757,21 @@
                 }
             
                 try {
+                    // Check the address and the username BEFORE creating anything
+                    // (2026-11-30). Sign-up makes the sign-in first and the profile
+                    // second, and a sign-in cannot be taken back - so a profile step
+                    // that then refused left a sign-in with no profile.
+                    const pre = await this._signupPrecheck(email, username);
+                    if (pre) {
+                        if (pre.toLogin) {
+                            this.showLoginForm();
+                            const loginEmail = document.getElementById('login-email') || document.getElementById('email');
+                            if (loginEmail && !loginEmail.value) loginEmail.value = email;
+                        }
+                        window.PortalUI.showNotification(pre.message, pre.toLogin ? 'info' : 'error');
+                        return;
+                    }
+
                     // First, try to sign up with Supabase Auth
                     const { data: authData, error: authError } = await this.auth.supabase.auth.signUp({
                         email: email,
@@ -1830,6 +1845,29 @@
                         registerBtn.textContent = 'Register';
                     }
                 }
+            }
+
+            // What stops a sign-up before anything is made: null to go ahead, or
+            // { message, toLogin }. If the checks cannot be reached, go ahead -
+            // create_signup_profile still refuses what it always refused, and a
+            // stranded sign-in can now finish from the "finish setting up" card.
+            async _signupPrecheck(email, username) {
+                try {
+                    const [em, un] = await Promise.all([
+                        this.auth.supabase.rpc('signup_email_status', { p_email: email }),
+                        this.auth.supabase.rpc('signup_username_status', { p_username: username }),
+                    ]);
+                    if (!em.error && em.data === 'account') {
+                        return { toLogin: true, message: 'This email already has an account. Sign in instead - or use "Forgot password" if you don\'t remember it.' };
+                    }
+                    if (!em.error && em.data === 'no_login') {
+                        return { toLogin: false, message: 'The school already has an account for this email - it just has no sign-in yet. Ask the office to open it, and they will email you a link to set a password.' };
+                    }
+                    if (!un.error && un.data === 'taken') {
+                        return { toLogin: false, message: 'That username is already taken. Please choose another.' };
+                    }
+                } catch (_) { /* checks unreachable: go ahead, see above */ }
+                return null;
             }
 
             // The "finish setting up" card for a signed-in person with no profile.
