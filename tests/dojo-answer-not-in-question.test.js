@@ -98,5 +98,33 @@ ok('product rule: last step does not print the answer', !product.prompt.includes
 const unitCircle = steps(8, 'Unit Circle', 'special');
 ok('sin(π/3): not "the y-coordinate is √3/2"', unitCircle.every(s => !/y-coordinate is √3\/2/.test(s.prompt)));
 
+// Hints: no guided step's hint states the step's own answer. 2026-12-02,
+// Jordan: Types of Lines asked "What angle do the lines make?" and the hint
+// said "It's a right angle...". A sweep of every lesson found 16 like it.
+// What is allowed: a hint that offers a choice ("Base or exponent?") or
+// names a rule the step applies; those are listed here by lesson.
+const HINT_OK = new Set([
+  '1|Shapes|quad', '1|Ordering Numbers|correct', '2|Money|penny', '2|Money|nickel', '2|Money|dime', '2|Money|quarter',
+  '5|Exponential Functions|exponent', '5|Exponential Functions|base', '6|Boolean Logic|true', '8|Limits|ratio', '8|Series Convergence|diverge',
+  '1|Even and Odd|even', '1|Even and Odd|odd', '1|3D Shapes|flat', '2|Rounding|round up', '2|Rounding|round down',
+  '4|Scatter Plots|positive', '4|Scatter Plots|negative', '8|Limits|continuous',
+  '8|Series Convergence|converge', '9|Integration Techniques|cos(2x)', '9|Integration Techniques|-cos(2x)', '10|Eigenvalues|product', '10|Eigenvalues|sum',
+]);
+const isL = c => c >= 'a' && c <= 'z';
+const hasWord = (t, a) => { let k = t.indexOf(a); while (k >= 0) { if (!isL(t[k - 1] || ' ') && !isL(t[k + a.length] || ' ')) return true; k = t.indexOf(a, k + 1); } return false; };
+const leaks = [];
+for (let round = 0; round < 5; round++) for (const tier of Object.keys(lessons)) for (const name of Object.keys(lessons[tier])) {
+  let L; try { L = lessons[tier][name](); } catch (e) { continue; }
+  for (const u of [L, ...(L.subSkills || [])]) for (const st of (u.guided?.interactiveSteps || [])) {
+    const hint = String(st.hint || '').replace(/<[^>]+>/g, ' ').toLowerCase();
+    const accepts = [st.answer, ...(st.acceptableAnswers || [])].map(a => String(a).toLowerCase().trim()).filter(a => /[a-z]{3}/.test(a) && a.length >= 4);
+    const a = accepts.find(a => hasWord(hint, a));
+    if (a && !HINT_OK.has(`${tier}|${name}|${a}`)) leaks.push(`${tier} ${name}: hint "${st.hint}" gives "${a}"`);
+  }
+}
+ok('no hint states its own step\'s answer', leaks.length === 0, [...new Set(leaks)].join(' | '));
+const linesHint = steps(2, 'Types of Lines')[0].hint;
+ok('Types of Lines: the angle hint does not say "right angle"', !/right angle/i.test(linesHint), linesHint);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
