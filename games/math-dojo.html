@@ -5539,7 +5539,44 @@ function diagConfirmedGap(id) {
 
 function diagSuspectedGap(id) {
     const d = state.diag;
-    return !!d.tested[id] && d.own[id] < 0.5 && !diagConfirmedGap(id);
+    return !!d.tested[id] && d.own[id] < 0.5 && !diagConfirmedGap(id) && !diagLikelySlip(id);
+}
+
+// One miss on a skill the student had already earned is treated as a slip
+// until it is asked again (reported 2026-12-03: one wrong answer in a Hole
+// Check took several skills and the belt down with it). Until then it does
+// not reopen its neighbours, cut off what is built on it, or count against
+// its tier; it is re-asked first, and a second miss, "never seen" or
+// "don't remember" makes it a hole with everything that follows from one.
+// "Earned" is the skill tree's state before this sitting (a Hole Check's
+// saved miss is held at the demotion line, so the state survives), or saved
+// evidence at the mastery line.
+function diagLikelySlip(id) {
+    const d = state.diag;
+    const o = d.obs[id];
+    if (!o || o.never || o.forgot || o.w !== 1) return false;
+    if (d.earnedBefore === undefined) d.earnedBefore = {};
+    if (!(id in d.earnedBefore)) {
+        const node = MATH_GRAPH_V2.nodes[id];
+        const st = node && skillTreeData.skills[node.t] && skillTreeData.skills[node.t].state;
+        d.earnedBefore[id] = ['activated', 'needs_review', 'mastered'].includes(st) || (d.stored[id] || 0) >= DIAG.MASTER_P;
+    }
+    return d.earnedBefore[id];
+}
+
+// Out of questions for this sitting. A saved answer counts as one ask, so a
+// skill missed once last time is asked once more - but a slip made THIS
+// sitting on a skill that came in seeded still gets the re-ask it needs.
+function diagAskedOut(id) {
+    const d = state.diag;
+    if ((d.tested[id] || 0) < DIAG.MAX_PER_SKILL) return false;
+    return !(diagLikelySlip(id) && (d.asked[id] || 0) < DIAG.MAX_PER_SKILL);
+}
+
+// A miss that counts: answered below even odds, and not a slip.
+function diagMissed(id) {
+    const d = state.diag;
+    return !!d.tested[id] && d.own[id] < 0.5 && !diagLikelySlip(id);
 }
 
 // Recompute every skill's belief and status from the answers so far.
@@ -5559,7 +5596,7 @@ function diagRecompute() {
     for (const id of Object.keys(d.tested)) {
         const t = N[id].dt;
         if ((d.obs[id] || {}).c > 0 && d.own[id] >= 0.7) shownAt[t] = (shownAt[t] || 0) + 1;
-        else if (d.own[id] < 0.5) { missedAt[t] = (missedAt[t] || 0) + 1; misses++; lowestMissed = Math.min(lowestMissed, t); }
+        else if (diagMissed(id)) { missedAt[t] = (missedAt[t] || 0) + 1; misses++; lowestMissed = Math.min(lowestMissed, t); }
     }
     let level = 0;
     for (let t = 1; t <= 10; t++) {
@@ -5616,9 +5653,9 @@ function diagRecompute() {
     }
 
     // Status.
-    const negativeNear = id => G.near[id].some(x => d.tested[x] && (d.own[x] < 0.5 || (d.tags[x] && d.tags[x].has('fragile'))))
-        || [...G.anc[id].keys()].some(x => d.tested[x] && d.own[x] < 0.5);
-    const knownNear = id => G.near[id].filter(x => d.status[x] === 'known' || d.status[x] === 'likely').length
+    const negativeNear = id => G.near[id].some(x => d.tested[x] && (diagMissed(x) || (d.tags[x] && d.tags[x].has('fragile') && d.own[x] >= 0.5)))
+        || [...G.anc[id].keys()].some(x => diagMissed(x));
+    const knownNear = id => G.near[id].filter(x => d.status[x] === 'known' || d.status[x] === 'likely' || diagLikelySlip(x)).length
         + ([...G.desc[id]].some(([x, h]) => h <= 2 && d.tested[x] && d.own[x] >= 0.7) ? 1 : 0);
     // A tier is clean when what was checked in it held up: three or more
     // skills known there and none missed.
@@ -5626,13 +5663,13 @@ function diagRecompute() {
     for (const id of ids) {
         const t = N[id].dt;
         if (d.status[id] === 'known') tierKnown[t] = (tierKnown[t] || 0) + 1;
-        if (d.tested[id] && d.own[id] < 0.5) tierMissed[t] = (tierMissed[t] || 0) + 1;
+        if (diagMissed(id)) tierMissed[t] = (tierMissed[t] || 0) + 1;
     }
     const tierClean = t => (tierKnown[t] || 0) >= 3 && !tierMissed[t];
     // Proof is withheld from a skill while something built on it (two steps
     // or fewer) was missed: a lucky guess on one harder skill must not
     // outweigh misses on others. It could be the gap, so it is asked.
-    const missedAbove = id => !d.tested[id] && [...G.desc[id]].some(([x, h]) => h <= 2 && d.tested[x] && d.own[x] < 0.5);
+    const missedAbove = id => !d.tested[id] && [...G.desc[id]].some(([x, h]) => h <= 2 && diagMissed(x));
     d.status = {};
     d.how = {};
     d.provenBy = {};
@@ -5756,7 +5793,7 @@ function diagProcessAnswer(q, outcome, time) {
         if (diagConfirmedGap(nodeId)) {
             // Find where it starts: the skills directly beneath that are not known.
             _diagQueue((node.hp || []).filter(x => d.status[x] !== 'known' && !diagConfirmedGap(x)));
-        } else if (outcome === 'wrong' && d.tested[nodeId] < 2) {
+        } else if (outcome === 'wrong' && !diagAskedOut(nodeId)) {
             _diagQueue([nodeId]);   // one miss can be a slip: ask it again
         } else if (outcome === 'forgot') {
             _diagQueue((node.hp || []).filter(x => d.status[x] !== 'known'));
@@ -5781,7 +5818,7 @@ function _diagAskable(id) {
     const d = state.diag;
     const st = d.status[id];
     if (st !== 'open') return false;
-    if ((d.tested[id] || 0) >= DIAG.MAX_PER_SKILL) return false;
+    if (diagAskedOut(id)) return false;
     return !!(d._byNode[id] && d._byNode[id].length);
 }
 
@@ -5815,12 +5852,12 @@ function _diagScored() {
         if (seen.has(id)) continue;
         seen.add(id);
         if (!(d._byNode[id] && d._byNode[id].length)) continue;
-        if ((d.tested[id] || 0) >= DIAG.MAX_PER_SKILL) continue;
+        if (diagAskedOut(id)) continue;
         if ((d.unreachable[id] || 0) >= 2) continue;
         const dt = N[id].dt;
         let st = d.status[id];
         if (st === 'likely' && !climbing && dt <= d.ceiling && (d.tested[id] || 0) < 2
-            && G.near[id].some(x => d.tested[x] && d.own[x] < 0.5)) st = 'open';
+            && G.near[id].some(x => diagMissed(x))) st = 'open';
         const p = d.eff[id];
         let below = 0, above = 0;
         if (st === 'open') {
@@ -5839,7 +5876,7 @@ function _diagScored() {
             score = settle * (dt === step + 1 ? 3 : dt === step ? 1 : 0.4); kind = 'climb';
         } else if (st === 'open' && dt <= d.ceiling) {
             const closeness = 1 / (1 + Math.max(0, d.ceiling - dt) * 0.35);
-            score = 10 + settle * closeness * (d.risk[id] ? 3 : 1); kind = 'sweep';
+            score = 10 + settle * closeness * (d.risk[id] || diagLikelySlip(id) ? 3 : 1); kind = 'sweep';
         } else if (st === 'assumed' && !d.tested[id] && holeCheck) {
             const closeness = 1 / (1 + Math.max(0, d.ceiling - dt) * 0.35);
             const unprovable = !(N[id].dep || []).length ? 1.5 : 1;
@@ -5912,7 +5949,7 @@ function pickDiagnosticCandidate() {
     if (!d) return null;
     while (d.reprobe.length) {
         const target = d.reprobe.shift();
-        if ((d.tested[target] || 0) >= DIAG.MAX_PER_SKILL) continue;
+        if (diagAskedOut(target)) continue;
         if ((d.unreachable[target] || 0) >= 2) continue;
         const st = d.status[target];
         if (st === 'known' || st === 'blocked' || (st === 'gap' && diagConfirmedGap(target))) continue;
@@ -5929,7 +5966,7 @@ function shouldStopDiagnostic() {
     const d = state.diag;
     if (!d) return true;
     if (d.items >= (d.kind === 'holecheck' ? DIAG.HOLE_CHECK_ITEMS : DIAG.HARD_MAX)) return true;
-    if (d.reprobe.some(id => (d.tested[id] || 0) < DIAG.MAX_PER_SKILL && d.status[id] === 'open')) return false;
+    if (d.reprobe.some(id => !diagAskedOut(id) && d.status[id] === 'open')) return false;
     return _diagScored().length === 0;
 }
 
@@ -5995,7 +6032,7 @@ function diagDerivedBelt() {
         b.total++;
         const st = d.status[id];
         if (st === 'known' || st === 'assumed' || st === 'likely') b.good++;
-        else if (st === 'gap' || st === 'blocked' || (d.tested[id] && d.own[id] < 0.5)) b.bad++;
+        else if (st === 'gap' || st === 'blocked' || diagMissed(id)) b.bad++;
     }
     let belt = 0;
     for (let t = 1; t <= 10; t++) {

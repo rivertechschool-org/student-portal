@@ -6627,3 +6627,10 @@ teacher communication).**
 - After they finish, link the parent to their child as usual.
 - Check: `node debug-tools/finish-profile-setup.cjs` (serve on 8780 first).
 - **Then (same day): sign-up checks first.** Before it creates anything, the sign-up form now checks the email and the username with the backend. If the email already has an account, it says so and opens Sign in with the address filled in ("use Forgot password if you don't remember it"). If the school holds the address without a sign-in, it says to ask the office for a set-password link. If the username is taken, it says to choose another. Nothing is created in any of these cases. If the checks can't be reached, sign-up carries on as before.
+
+## 2026-12-03 — Hole Check: one slip no longer drags other skills down
+
+- **Report:** one wrong answer in a Hole Check dropped several skills and the belt with it.
+- **Why:** a single miss made the skill a "possible hole". Everything beside it then stopped counting as settled (what it builds on, what builds on it, its siblings), and a low tier falling under 80% took every tier above it off the belt. The missed skill is saved just above the demotion line, so the next sitting started the same way.
+- **Now:** one miss on a skill the student had already earned is a **slip**. It is asked again first (the same sitting if it can, otherwise the next), it keeps backing its neighbours, and it counts neither way for the belt. A second miss, "never seen" or "don't remember" makes it a hole exactly as before. A miss on a skill not yet earned is unchanged.
+- Checks: `node tests/belt-test-diagnostic.test.js` (64), and `debug-tools/belt-test-sim.mjs` - Hole Check accuracy the same or better, slightly fewer questions.

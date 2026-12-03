@@ -60,7 +60,7 @@ function makeGraph() {
 
 // evidence: { A3: { p: 0.9, source: 'dojo', daysAgo: 7 } } - a saved record as
 // the sites save it. `at` (an ISO time) overrides daysAgo.
-function freshEngine({ stored = {}, evidence = {} } = {}) {
+function freshEngine({ stored = {}, evidence = {}, states = {} } = {}) {
   const MATH_GRAPH_V2 = makeGraph();
   const generators = {}, Q_MATRIX = {};
   for (const [id, n] of Object.entries(MATH_GRAPH_V2.nodes)) {
@@ -78,6 +78,7 @@ function freshEngine({ stored = {}, evidence = {} } = {}) {
     skillTreeData.skills['Skill ' + id] = { p_mastered: ev.p, source: ev.source,
       last_evidence_at: ev.at || new Date(Date.now() - (ev.daysAgo ?? 1) * 864e5).toISOString() };
   }
+  for (const [id, st] of Object.entries(states)) (skillTreeData.skills['Skill ' + id] = skillTreeData.skills['Skill ' + id] || {}).state = st;
   const _rawStoredP = t => (skillTreeData.skills[t] && skillTreeData.skills[t].p_mastered) || 0;
   const state = {};
   const sessionData = {};
@@ -87,7 +88,7 @@ function freshEngine({ stored = {}, evidence = {} } = {}) {
   const shouldTypeAnswer = (q, tier) => tier >= 5;
   const api = new Function('MATH_GRAPH_V2', 'generators', 'Q_MATRIX', 'BKT_PARAMS', 'bktUpdate', '_rawStoredP',
     'state', 'sessionData', 'setMasteryProbability', 'shouldTypeAnswer', 'skillTreeData',
-    engineSrc + '\nreturn { initDiagnostic, diagProcessAnswer, pickDiagnosticCandidate, shouldStopDiagnostic, diagClassify, diagDerivedBelt, diagHoleReport, diagCommitBeliefs, diagStillToCheck, diagStoredEvidence, DIAG };')
+    engineSrc + '\nreturn { diagLikelySlip, initDiagnostic, diagProcessAnswer, pickDiagnosticCandidate, shouldStopDiagnostic, diagClassify, diagDerivedBelt, diagHoleReport, diagCommitBeliefs, diagStillToCheck, diagStoredEvidence, DIAG };')
     (MATH_GRAPH_V2, generators, Q_MATRIX, BKT_PARAMS, bktUpdate, _rawStoredP, state, sessionData, setMasteryProbability, shouldTypeAnswer, skillTreeData);
   const N = MATH_GRAPH_V2.nodes;
   const answer = (id, outcome, time = 8, options) => api.diagProcessAnswer(
@@ -400,6 +401,42 @@ console.log('\nSaved evidence and the Hole Check');
     n++;
   }
   check('the test ends on its own, inside the question cap', n <= e.api.DIAG.HARD_MAX, 'asked ' + n);
+}
+
+{
+  // One wrong answer on a skill already earned is a slip until it is asked
+  // again (2026-12-03: one miss in a Hole Check took several skills and the
+  // belt down with it). A2 earned, saved at 0.78; its neighbours unasked.
+  const evidence = {
+    A2: { p: 0.78, source: 'dojo', daysAgo: 1 }, A3: { p: 0.97, source: 'belt_test', daysAgo: 0 },
+    C1: { p: 0.97, source: 'belt_test', daysAgo: 0 }, C2: { p: 0.97, source: 'belt_test', daysAgo: 0 },
+  };
+  const e = freshEngine({ evidence, states: { A2: 'mastered', A3: 'mastered', C1: 'mastered', C2: 'mastered' } });
+  e.api.initDiagnostic(1, { holeCheck: true });
+  const d = e.state.diag;
+  const beltBefore = e.api.diagDerivedBelt();
+  const before = { ...d.status };
+  e.answer('A2', 'wrong');
+  check('a miss on an earned skill drops it under even odds', d.own.A2 < 0.5, d.own.A2);
+  check('and it counts as a slip', e.api.diagLikelySlip('A2'));
+  const changed = Object.keys(before).filter(id => id !== 'A2' && before[id] !== d.status[id]);
+  check('one slip leaves every other skill where it was', changed.length === 0, changed.map(id => `${id}: ${before[id]} -> ${d.status[id]}`).join(', '));
+  check('one slip does not lower the belt', e.api.diagDerivedBelt() >= beltBefore, `${beltBefore} -> ${e.api.diagDerivedBelt()}`);
+  check('the slipped skill is asked again next', (e.api.pickDiagnosticCandidate() || {}).nodeId === 'A2');
+  check('and is not reported as a hole', !e.api.diagHoleReport().some(h => h.id === 'A2' && h.kind === 'confirmed'));
+  e.answer('A2', 'wrong');
+  check('a second miss is a hole, not a slip', !e.api.diagLikelySlip('A2') && e.api.diagHoleReport().some(h => h.id === 'A2' && h.kind === 'confirmed'));
+  check('and what is built on it is no longer known', !['known', 'assumed', 'likely'].includes(d.status.B3), d.status.B3);
+}
+
+{
+  // Not earned: one miss still makes the skill a possible hole, as before.
+  const e = freshEngine({ evidence: { A2: { p: 0.6, source: 'dojo', daysAgo: 1 }, A3: { p: 0.97, source: 'belt_test', daysAgo: 0 } },
+    states: { A2: 'in_progress' } });
+  e.api.initDiagnostic(1, { holeCheck: true });
+  e.answer('A2', 'wrong');
+  check('a miss on a skill not yet earned is not a slip', !e.api.diagLikelySlip('A2'));
+  check('it is reported as a suspected hole', e.api.diagHoleReport().some(h => h.id === 'A2' && h.kind === 'suspected'));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
