@@ -19506,13 +19506,15 @@
               `;
             }
           } else {
-            // Showing current/active classes (default)
+            // Showing current/active classes (default): the same week as the
+            // teacher's, days across and periods down.
             if (activeEnrollments.length > 0) {
-              html += `
-                <div class="grid grid-3">
-                  ${activeEnrollments.map(cls => this.renderClassCard(cls)).join('')}
-                </div>
-              `;
+              const week = this.renderClassWeek(activeEnrollments, { student: true });
+              html += week || `
+                <div class="empty-state">
+                  <h3>🌤️ No Classes Today</h3>
+                  <p>Nothing is scheduled for today. <a href="#" onclick="event.preventDefault(); app.setClassFilterDay('all');" style="color: var(--accent);">Show the whole week</a>.</p>
+                </div>`;
             } else if (!this.showClosedClasses) {
               html += `
                 <div class="empty-state">
@@ -19589,7 +19591,13 @@
       // a subtle green outline once it has been, a subtle red one once the
       // period is over and it has not. Only this week's sessions are read, so
       // the outlines start clean every Monday without anything to reset.
-      renderClassWeek(classes) {
+      //
+      // { student: true } draws the same week for a student (2026-12-03):
+      // their classes in the cells they meet, with the teacher's name, and a
+      // class canceled this week struck through with the reason. None of the
+      // teacher's tools: no register outlines or counts, no buttons, no
+      // "Add class" in an empty period, nothing hidden.
+      renderClassWeek(classes, { student = false } = {}) {
         const grid = list => `<div class="grid grid-3">${list.map(cls => this.renderClassCard(cls)).join('')}</div>`;
         const ids = (this.classes || []).map(c => c.id).filter(Boolean).slice().sort().join(',');
         // Until class_schedule has arrived, every class would look unscheduled.
@@ -19597,7 +19605,7 @@
         // draw the old card grid, which read as the page flicking between two
         // layouts on open.)
         if (this._classMeetsFor !== ids) return PortalUI.spinner('Loading your week…');
-        this.loadWeekAttendance();                     // re-renders when it lands
+        if (!student) this.loadWeekAttendance();       // re-renders when it lands
 
         const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const WEEK = [1, 2, 3, 4, 5, 6, 0];            // school week starts Monday
@@ -19617,7 +19625,7 @@
             if (m.period !== null && m.period !== undefined) periodsByDay[m.day].push(Number(m.period));
           });
           // A hidden instance is left out unless "Show hidden" is ticked.
-          const showing = d => this.showHiddenClasses || !this._isHiddenInstance(cls.id, d);
+          const showing = d => student || this.showHiddenClasses || !this._isHiddenInstance(cls.id, d);
           const days = Object.keys(periodsByDay).map(Number);
           if (!days.length) { if (showing('none')) unscheduled.push(cls); return; }
           days.filter(showing).forEach(d => {
@@ -19656,6 +19664,8 @@
           const date = new Date(monday);
           date.setDate(monday.getDate() + ((d + 6) % 7));
           const dateStr = this._localDateStr(date);
+          // A student sees only cancellations, from their own week's list.
+          if (student) return this._studentCanceledFor(cls.id, dateStr, p) ? 'canceled' : null;
           const sessions = ((this._weekSessions || {})[cls.id] || []).filter(x => x.date === dateStr
             && (p === null || x.period === null || x.period === undefined || Number(x.period) === p));
           if (sessions.some(x => x.status === 'completed')) return 'taken';
@@ -19689,6 +19699,7 @@
         // A calendar cell holds a compact card: the full class card is built
         // for a three-across grid and would make every period row very tall.
         const classSlot = (cls, d, p) => {
+          if (student) return studentSlot(cls, d, p);
           const st = STATUS[statusFor(cls, d, p)];
           const closed = cls.status === 'closed';
           const isHidden = this._isHiddenInstance(cls.id, d);
@@ -19709,6 +19720,23 @@
               </div>
             </div>
             ${st ? `<div style="font-size: 11px; font-weight: 600; color: ${st.color}; margin-top: 4px;">${st.text}</div>` : ''}`;
+        };
+
+        // A student's cell: what the class is and who teaches it. Opening it
+        // goes to the class, as the card does.
+        const studentSlot = (cls, d, p) => {
+          const date = new Date(monday);
+          date.setDate(monday.getDate() + ((d + 6) % 7));
+          const off = this._studentCanceledFor(cls.id, this._localDateStr(date), p);
+          const teacher = cls.teacher_name
+            ? `${this.escapeHtml(cls.teacher_name)}${cls.secondary_teacher_name ? ` &amp; ${this.escapeHtml(cls.secondary_teacher_name)}` : ''}` : '';
+          return `
+            <div class="class-card" onclick="app.openClass('${cls.id}')" style="padding: 10px 12px; cursor: pointer; ${off ? 'opacity: 0.6;' : ''}">
+              <div style="font-weight: 700; font-size: 14px; line-height: 1.25; ${off ? 'text-decoration: line-through;' : ''}">${this.escapeHtml(cls.name || '')}</div>
+              <div style="font-size: 11px; opacity: 0.85; margin-top: 4px;">${this.escapeHtml([cls.subject, this.gradeBandLabel(cls.grade_band)].filter(Boolean).join(' · '))}</div>
+              ${teacher ? `<div style="font-size: 11px; opacity: 0.85; margin-top: 2px;">🧑‍🏫 ${teacher}</div>` : ''}
+            </div>
+            ${off ? `<div style="font-size: 11px; font-weight: 600; color: var(--danger, #e74c3c); margin-top: 4px;">Canceled${off.cancel_reason ? `: ${this.escapeHtml(off.cancel_reason)}` : ''}</div>` : ''}`;
         };
 
         // Days across, periods down, like a calendar's week view. Only the
@@ -19792,8 +19820,8 @@
             let body;
             if (list.length) {
               body = list.map(cls => classSlot(cls, d, p)).join('<div style="height: 8px;"></div>');
-            } else if (bellRows.length && !blk) {
-              body = '';                                  // this period doesn't run that day
+            } else if (student || (bellRows.length && !blk)) {
+              body = '';                                  // a free period, or one that doesn't run that day
             } else {
               body = `<button type="button" onclick="app.createNewClass({ day: ${d}, period: ${p} })" title="Add a class in ${DAY_NAMES[d]} period ${p}"
                    style="width: 100%; height: 100%; min-height: 56px; border: 1px dashed var(--border); border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;">
@@ -19824,6 +19852,13 @@
           html += `<div style="color: var(--muted); font-size: 13px; font-weight: 600; margin: 8px 0 10px;">No day set</div>${grid(unscheduled.slice().sort(byName))}`;
         }
         return html;
+      }
+
+      // A student's class canceled on this date (and period, when both say
+      // one), from this week's list loaded for Home and the class cards.
+      _studentCanceledFor(classId, dateStr, period) {
+        return (this._studentCanceled || []).find(x => x.class_id === classId && x.date === dateStr
+          && (period === null || period === undefined || x.period === null || x.period === undefined || Number(x.period) === Number(period))) || null;
       }
 
       // Monday 00:00 local of the week containing d. Sunday belongs to the

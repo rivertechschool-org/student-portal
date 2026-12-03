@@ -6634,3 +6634,12 @@ teacher communication).**
 - **Why:** a single miss made the skill a "possible hole". Everything beside it then stopped counting as settled (what it builds on, what builds on it, its siblings), and a low tier falling under 80% took every tier above it off the belt. The missed skill is saved just above the demotion line, so the next sitting started the same way.
 - **Now:** one miss on a skill the student had already earned is a **slip**. It is asked again first (the same sitting if it can, otherwise the next), it keeps backing its neighbours, and it counts neither way for the belt. A second miss, "never seen" or "don't remember" makes it a hole exactly as before. A miss on a skill not yet earned is unchanged.
 - Checks: `node tests/belt-test-diagnostic.test.js` (64), and `debug-tools/belt-test-sim.mjs` - Hole Check accuracy the same or better, slightly fewer questions.
+
+## 2026-12-03 — Students' Classes page is a week, like the teachers'
+
+- A student's current classes now show as the same calendar week the teachers have: days across, bell periods down (with lunch and breaks), each class in every period it meets, the teacher's name (both, when co-taught), today's column tinted. The Today/Week switch and the subject/grade filters work as they do for staff.
+- A class canceled this week is struck through on its day with the reason ("Canceled: Field trip").
+- Students see none of the teacher's tools: no register outlines or counts, no buttons, no "Add class" in a free period. Clicking a class opens it as before.
+- Classes with no timetable sit under "No day set" as cards; closed and withdrawn classes are still reached by their buttons and still show as cards.
+- Parents are unchanged (a family with several children would need its own layout).
+- Check: `node debug-tools/student-week.mjs` (serve on 8780; `SHOT=file.png` saves a picture).
