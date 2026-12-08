@@ -98,6 +98,11 @@ ok('product rule: last step does not print the answer', !product.prompt.includes
 const unitCircle = steps(8, 'Unit Circle', 'special');
 ok('sin(π/3): not "the y-coordinate is √3/2"', unitCircle.every(s => !/y-coordinate is √3\/2/.test(s.prompt)));
 
+// Bar graphs are read off a scale: the bars carry no numbers (2026-12-08,
+// every bar was labelled with its value, which answered "how many on Mon?").
+const bars = draw(2, 'Bar Graphs', 'read');
+ok('bar graphs: drawn with a scale, not a number on each bar', bars.length > 0 && bars.every(q => q.visual?.data?.type === 'bar' && q.visual.data.scale === true));
+
 // Hints: no guided step's hint states the step's own answer. 2026-12-02,
 // Jordan: Types of Lines asked "What angle do the lines make?" and the hint
 // said "It's a right angle...". A sweep of every lesson found 16 like it.
