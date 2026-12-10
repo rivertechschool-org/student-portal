@@ -19,6 +19,9 @@ const {pagesDatabase,pagesSeed}=require('../tests/workbook-pages-fixtures');
     await page.waitForFunction(()=>window.app?.auth);
     await page.evaluate(`window.makePagesDatabase=${pagesDatabase.toString()}`);
     const seed=pagesSeed();
+    seed.grade_categories.push({id:'general',name:'General',class_id:'math',is_default:true},
+      {id:'workbook',name:'Workbook practice',class_id:'math'});
+    seed.assignments[0].category_id='workbook';
     // The workbook last week, as Week 1 of a Pages set.
     Object.assign(seed.assignments[0],{title:'Workbook · Week 1',grading_type:'pages'});
     // A regular weekly assignment for one student only.
@@ -69,8 +72,20 @@ const {pagesDatabase,pagesSeed}=require('../tests/workbook-pages-fixtures');
     assert.deepEqual(await page.evaluate(()=>notified),['Spelling Week 2','Spelling Week 3','Spelling Week 4']);
     assert(await page.evaluate(()=>db.tables.assignments.find(a=>a.title==='Spelling Week 3').description==='<p>List A</p>'));
 
+    await open();
+    await page.selectOption('#assignment-type','pages');
+    await page.waitForFunction(()=>app._pagesCtx.loaded);
+    assert.equal(await page.inputValue('#assignment-category'),'workbook');
+    await page.selectOption('#pages-continues-from','');
+    assert.equal(await page.inputValue('#assignment-category'),'general');
+    await page.selectOption('#pages-continues-from','old');
+    assert.equal(await page.inputValue('#assignment-category'),'workbook');
+    await page.evaluate(()=>app.closeModal('create-assignment'));
+
     // 2. Workbook Pages, copied: carries on from it, Week 2 onwards.
     await open();
+    await page.selectOption('#assignment-type','pages');
+    await page.selectOption('#pages-naming','week');
     await copy('Workbook · Week 1');
     assert.equal(await page.inputValue('#assignment-type'),'pages');
     assert.equal(await page.inputValue('#pages-continues-from'),'old');
@@ -82,6 +97,7 @@ const {pagesDatabase,pagesSeed}=require('../tests/workbook-pages-fixtures');
     await page.evaluate(()=>app.submitCreateAssignment('math'));
     await page.waitForTimeout(200);
     m=(await made()).slice(before);
+    assert.deepEqual(await page.evaluate(ids=>db.tables.assignments.filter(r=>ids.includes(r.id)).map(r=>r.category_id),m.map(x=>x.id)),['workbook','workbook']);
     assert.deepEqual(m.map(x=>[x.title,x.from]),[['Workbook · Week 2','old'],['Workbook · Week 3',m[0].id]]);
     assert.deepEqual(await page.evaluate(ids=>db.tables.assignment_student_versions.filter(v=>ids.includes(v.assignment_id)&&v.student_id==='ivy').map(v=>[v.page_start,v.page_end]),m.map(x=>x.id)),[[31,34],[35,38]]);
 
@@ -90,10 +106,25 @@ const {pagesDatabase,pagesSeed}=require('../tests/workbook-pages-fixtures');
     await page.fill('#assignment-title','Essay');
     await page.fill('#assignment-due-date','2026-11-16T15:00');
     await page.fill('#series-start','4');
+    await page.evaluate(()=>{
+      window.deliveries=0;
+      app.sendNewAssignmentNotifications=async()=>{
+        await new Promise(r=>{window.releaseDelivery=r;});
+        window.deliveries++;
+      };
+    });
     assert((await page.innerText('#series-preview')).includes('Essay · Week 4'));
-    await page.evaluate(()=>app.submitCreateAssignment('math'));
-    await page.waitForTimeout(200);
+    await page.evaluate(()=>{void app.submitCreateAssignment('math');});
+    await page.waitForSelector('#create-assignment-form',{state:'detached',timeout:3000});
     assert.equal((await made()).at(-1).title,'Essay · Week 4');
+    assert.equal(await page.locator('#create-assignment-form').count(),0);
+    assert.equal(await page.evaluate(()=>window.deliveries),0);
+    await page.evaluate(async()=>{
+      window.releaseDelivery();
+      await app._assignmentNotificationQueue;
+      app.sendNewAssignmentNotifications=async()=>{};
+    });
+    assert.equal(await page.evaluate(()=>window.deliveries),1);
     await open();
     await page.fill('#assignment-title','Lab report');
     await page.fill('#assignment-due-date','2026-11-16T15:00');

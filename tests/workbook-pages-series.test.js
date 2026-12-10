@@ -10,7 +10,7 @@ function method(name) {
   const end=html.indexOf('\n      }',start);
   return html.slice(start,end+8).trim();
 }
-const names=['_pagesSeriesTitle','_pagesSeriesPlan','_seriesTitle','_seriesDue','_seriesWeekOf','_seriesPlan','_pagesNextLabel','_pagesCreateSeries','_pagesGroupCards','_pagesRecoveryGrade','_pagesLoadTargets','_pagesHasTargets','_pagesInit','_pagesFillFromPrevious','_pagesPlan','_pagesRepairAssignment'];
+const names=['_pagesSeriesTitle','_pagesSeriesPlan','_seriesTitle','_seriesDue','_seriesWeekOf','_seriesPlan','_pagesNextLabel','_pagesCreateSeries','queueAssignmentNotifications','_pagesGroupCards','_pagesRecoveryGrade','_pagesLoadTargets','_pagesHasTargets','_pagesInit','_pagesFillFromPrevious','_pagesPlan','_pagesRepairAssignment'];
 function app(db) { return Object.assign(eval(`({${names.map(method).join(',')}})`),{
   auth:{supabase:db},supabaseQuery:fn=>fn(),escapeHtml:s=>String(s).replaceAll('<','&lt;'),jsAttr:s=>s,
   sendNewAssignmentNotifications:async()=>{},showNotification:()=>{},viewAssignments:async()=>{},

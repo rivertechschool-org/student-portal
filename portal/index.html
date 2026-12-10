@@ -17117,6 +17117,14 @@
         }
       }
 
+      // Save completion depends on the assignment writes. Deliver notices in
+      // posting order so overlapping saves do not share an active email tally.
+      queueAssignmentNotifications(id, assignment, recipients) {
+        this._assignmentNotificationQueue = (this._assignmentNotificationQueue || Promise.resolve())
+          .then(() => this.sendNewAssignmentNotifications(id, assignment.title, assignment.due_date, assignment.class_id, recipients))
+          .catch(error => console.error('Error sending assignment notifications:', error));
+      }
+
       // Send new assignment notifications to students and their parents
       //
       // The big fan-out: one assignment reaches every enrolled student and
@@ -25483,7 +25491,7 @@ Students you had withdrawn stay withdrawn.`)) {
                   <option value="${cat.id}" ${cat.is_default ? 'selected' : ''}>
                     ${cat.name}${cat.is_default ? ' (Default)' : ''}
                   </option>
-                `).join('') : '<option value="">No categories</option>'}
+                `).join('') + '<option value="">No category</option>' : '<option value="">No categories</option>'}
               </select>
             </div>
             
@@ -25777,7 +25785,6 @@ Students you had withdrawn stay withdrawn.`)) {
         }
         // Workbook Pages: carry on from it once the list has loaded.
         if (t.grading_type === 'pages') {
-          for (let i = 0; i < 100 && this._pagesCtx && !this._pagesCtx.loaded; i++) await new Promise(r => setTimeout(r, 100));
           const sel = document.getElementById('pages-continues-from');
           if (sel && [...sel.options].some(o => o.value === t.id)) {
             sel.value = t.id;
@@ -25852,6 +25859,7 @@ Students you had withdrawn stay withdrawn.`)) {
         if (typeSelect) {
           typeSelect.value = t.assignment_type === 'info' ? 'info' : t.grading_type === 'pages' ? 'pages' : 'regular';
           this.toggleAssignmentType();
+          if (t.grading_type === 'pages') await this._pagesCtx?.ready;
         }
 
         set('assignment-title', t.title);
@@ -25875,6 +25883,9 @@ Students you had withdrawn stay withdrawn.`)) {
         // class: pick this class's category with the same name, if any, and
         // otherwise leave the default selected.
         const categorySelect = document.getElementById('assignment-category');
+        if (categorySelect && t.grading_type === 'pages' && t.class_id === this.assignmentTemplateClassId && !t.category_id) {
+          categorySelect.value = '';
+        }
         if (categorySelect && t.category_id) {
           let targetId = null;
           if (t.class_id === this.assignmentTemplateClassId) {
@@ -26204,38 +26215,10 @@ Students you had withdrawn stay withdrawn.`)) {
 
           if (studentError) throw studentError;
 
-          // Send notifications if published
-          if (assignmentData.is_published) {
-            try {
-              await this.sendNewAssignmentNotifications(
-                newAssignment.id,
-                assignmentData.title,
-                assignmentData.due_date,
-                classId,
-                selectedStudents
-              );
-            } catch (notifError) {
-              console.error('Error sending assignment notifications:', notifError);
-            }
-          }
-
+          if (assignmentData.is_published) this.queueAssignmentNotifications(newAssignment.id, assignmentData, selectedStudents);
           this.showNotification(`Assignment created for ${selectedStudents.length} student(s)!`, 'success');
         } else {
-          // Send notifications if published (to all students)
-          if (assignmentData.is_published) {
-            try {
-              await this.sendNewAssignmentNotifications(
-                newAssignment.id,
-                assignmentData.title,
-                assignmentData.due_date,
-                classId,
-                null // null means all enrolled students
-              );
-            } catch (notifError) {
-              console.error('Error sending assignment notifications:', notifError);
-            }
-          }
-
+          if (assignmentData.is_published) this.queueAssignmentNotifications(newAssignment.id, assignmentData, null);
           this.showNotification('Assignment created for all students!', 'success');
         }
 
@@ -31765,7 +31748,7 @@ Students you had withdrawn stay withdrawn.`)) {
           if (dueDateSection) dueDateSection.style.display = 'block';
           const offline = document.getElementById('graded-offline');
           if (offline) offline.checked = false;
-          this._pagesInit();
+          if (this._pagesCtx && !this._pagesCtx.loading) this._pagesCtx.ready = this._pagesInit();
         } else {
           // Regular assignment
           if (regularSection) regularSection.style.display = 'block';
@@ -31978,9 +31961,8 @@ Students you had withdrawn stay withdrawn.`)) {
         if (plan[0].assignment.is_published) {
           for (let i = 0; i < plan.length; i++) {
             const a = plan[i].assignment;
-            try { await this.sendNewAssignmentNotifications(created[i], a.title, a.due_date, a.class_id,
-              a.assigned_to_all ? null : (plan[i].assignees || plan[i].targets.map(t => t.student_id))); }
-            catch (error) { console.warn('Assignment notification failed:', error); }
+            this.queueAssignmentNotifications(created[i], a,
+              a.assigned_to_all ? null : (plan[i].assignees || plan[i].targets.map(t => t.student_id)));
           }
         }
         return created;
@@ -32166,7 +32148,7 @@ Students you had withdrawn stay withdrawn.`)) {
           const all = [];
           for (let offset = 0; ; offset += 500) {
             const { data, error } = await this.supabaseQuery(() => this.auth.supabase
-              .from('assignments').select('id, title, due_date, grading_type, is_template, pages_continues_from')
+              .from('assignments').select('id, title, due_date, grading_type, is_template, pages_continues_from, category_id')
               .eq('class_id', ctx.classId).order('due_date', { ascending: false })
               .order('id').range(offset, offset + 499));
             if (error) throw error;
@@ -32183,6 +32165,7 @@ Students you had withdrawn stay withdrawn.`)) {
             sel.innerHTML = prior.map(a => `<option value="${this.jsAttr(a.id)}"${a.id === latest?.id ? ' selected' : ''}>${this.escapeHtml(a.title || 'Untitled')}${a.due_date ? ' · due ' + this.escapeHtml(new Date(a.due_date).toLocaleDateString()) : ''}</option>`).join('')
               + `<option value=""${prior.length ? '' : ' selected'}>Start fresh (type each student's first page)</option>`;
           }
+          ctx.sourceCategories = new Map(prior.map(a => [a.id, a.category_id || '']));
           ctx.versions = versions;
           await this._pagesFillFromPrevious();
           ctx.loaded = true;
@@ -32199,6 +32182,11 @@ Students you had withdrawn stay withdrawn.`)) {
         const ctx = this._pagesCtx;
         if (!ctx) return;
         const prevId = document.getElementById('pages-continues-from')?.value || '';
+        const category = document.getElementById('assignment-category');
+        if (category && ctx.sourceCategories) {
+          ctx.initialCategory ??= category.value;
+          category.value = ctx.sourceCategories.get(prevId) ?? ctx.initialCategory;
+        }
         const count = parseInt(document.getElementById('pages-default-count')?.value) || 4;
         ctx.rows = this._pagesPlan(ctx.students, ctx.versions?.get(prevId) || new Map(), count);
         this._pagesRenderTable();
