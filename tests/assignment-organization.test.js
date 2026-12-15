@@ -20,4 +20,17 @@ assert.ok(!output.includes('hidden'));
 assert.ok(output.indexOf('CARD A') < output.indexOf('CARD B'));
 assert.equal(render(grouped, [{ id: 'b' }], ['CARD B']), 'CARD B', 'empty or inaccessible folders stay hidden');
 assert.equal(render(null, assignments, ['a', 'b', 'c'], (_, cards) => cards.join('')), 'abc', 'legacy workbook grouping remains until custom organization is saved');
+const weeks = [
+  { id: 'week3', pages_continues_from: 'week2' },
+  { id: 'week2', pages_continues_from: 'a' }
+];
+const inherited = normalize(grouped, weeks);
+assert.deepEqual(inherited.items[0].items, ['hidden', 'a', 'week2', 'week3']);
+assert.deepEqual(grouped.items[0].items, ['hidden', 'a']);
+assert.deepEqual(normalize(inherited, weeks), inherited);
+assert.match(render(grouped, weeks, ['THREE', 'TWO']), /TWO(.*)THREE<\/details>/);
+const moved = move(inherited, ['week2'], '');
+assert.deepEqual(normalize(moved, weeks), moved, 'respect explicit top-level moves');
+assert.equal(normalize(grouped, [{id:'new',pages_continues_from:'missing'}]).items.at(-1).id, 'new');
+assert.deepEqual(normalize(grouped, [{id:'x',pages_continues_from:'y'},{id:'y',pages_continues_from:'x'}]).items.slice(-2).map(i=>i.id), ['x','y']);
 console.log('Assignment organization: ordering, multi-select, visibility, escaping and preservation passed.');

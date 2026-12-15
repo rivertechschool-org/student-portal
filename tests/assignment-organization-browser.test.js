@@ -23,7 +23,7 @@ const method = html.slice(start, html.indexOf('      async viewAllClassAssignmen
     await page.addStyleTag({ path: path.join(root, 'shared/assignment-organization.css') });
     await page.addScriptTag({ path: path.join(root, 'shared/assignment-organization.js') });
     await page.evaluate(method => {
-      const rows = [
+      const rows = window.testAssignments = [
         { id: 'a', title: 'First assignment', due_date: '2026-11-20', is_published: true, assigned_to_all: true },
         { id: 'b', title: 'Second assignment', due_date: '2026-11-19', is_published: true, assigned_to_all: true },
         { id: 'c', title: 'Draft assignment', due_date: '2026-11-18', is_published: false, assigned_to_all: true },
@@ -95,10 +95,19 @@ const method = html.slice(start, html.indexOf('      async viewAllClassAssignmen
     assert.equal(await page.getByText('Draft assignment',{exact:true}).count(),0);
     assert.equal(await page.getByText('Private assignment',{exact:true}).count(),0);
     assert.deepEqual(await page.locator('#assignment-organized-cards h4').allTextContents(),['First assignment','Second assignment']);
+    // A continuation created after the folder was saved appears inside it on reload.
+    await page.evaluate(() => {
+      testAssignments.unshift({id:'next', title:'Next week', pages_continues_from:'a',
+        due_date:'2026-11-27', is_published:true, assigned_to_all:true});
+      return app.viewAssignments('class');
+    });
+    assert.deepEqual(await page.locator('details.assignment-folder h4').allTextContents(),
+      ['First assignment','Second assignment','Next week']);
     // Mobile: all controls fit and work without drag-and-drop.
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{app.userInfo.profile={user_type:'teacher',id:'teacher'};return app.viewAssignments('class')});
     await page.getByRole('button',{name:'Organize assignments'}).click();
+    assert.equal(await page.locator('section.assignment-folder [data-id="next"]').count(),1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
     await page.screenshot({path:'/tmp/assignment-organization-mobile.png',fullPage:true});
     assert.deepEqual(errors,[]);

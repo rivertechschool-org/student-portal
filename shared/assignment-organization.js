@@ -18,8 +18,34 @@
         items.push({ type: 'folder', id: item.id, name: String(item.name || 'Folder'), items: children });
       } else if (item.type === 'assignment') items.push({ type: 'assignment', id: item.id });
     }
-    for (const a of assignments) {
-      if (!seen.has(a.id)) { seen.add(a.id); items.push({ type: 'assignment', id: a.id }); }
+    // A saved placement wins, including a deliberate move to the top level.
+    // Newly created weeks can arrive newest first, before their predecessors.
+    const folders = new Map();
+    for (const item of items) {
+      if (item.type === 'folder') {
+        for (const id of item.items) folders.set(id, item);
+      }
+    }
+    const previous = new Map(assignments.map(a => [a.id, a.pages_continues_from]));
+    for (const assignment of assignments) {
+      if (seen.has(assignment.id)) continue;
+      const chain = new Set();
+      let id = assignment.id;
+      while (previous.has(id) && !seen.has(id) && !chain.has(id)) {
+        chain.add(id);
+        id = previous.get(id);
+      }
+      const folder = folders.get(id);
+      if (folder) {
+        for (const week of [...chain].reverse()) {
+          folder.items.push(week);
+          folders.set(week, folder);
+          seen.add(week);
+        }
+      } else {
+        seen.add(assignment.id);
+        items.push({ type: 'assignment', id: assignment.id });
+      }
     }
     return { version: 1, items };
   }
